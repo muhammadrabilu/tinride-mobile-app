@@ -1,0 +1,9 @@
+// Your Apple Developer team id (Xcode > Settings > Accounts), needed to run on a phone
+TEAM_ID=
+
+PRODUCT_NAME=Tinride
+PRODUCT_BUNDLE_IDENTIFIER=com.tinride
+
+// The build number (the server's force update compares it) and the version users see
+CURRENT_PROJECT_VERSION=1
+MARKETING_VERSION=1.0.0
