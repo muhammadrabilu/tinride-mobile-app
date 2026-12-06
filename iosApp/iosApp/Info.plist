@@ -4,9 +4,6 @@
 <dict>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
-	<!-- Lets screens with a dark header switch the status bar to light icons (LightStatusBarIcons) -->
-	<key>NSCameraUsageDescription</key>
-	<string>Tin Ride uses the camera to scan your driver's ID card, so you know they are a real Tin Ride driver.</string>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<false/>
 </dict>
