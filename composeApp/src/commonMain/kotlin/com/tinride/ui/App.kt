@@ -1,6 +1,18 @@
 package com.tinride.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.dp
+import com.tinride.core.util.Constance
+import com.tinride.shared.ui.theme.Ink
+import com.tinride.ui.screens.dev.ScreenBrowserDestination
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
@@ -63,6 +75,11 @@ fun App() {
         val sessionEnded by SessionEnd.ended.collectAsState()
         LaunchedEffect(sessionEnded) {
             if (!sessionEnded) return@LaunchedEffect
+            // Preview mode's local sign-in has no real token, so the server refusing it means nothing
+            if (Constance.PREVIEW_MODE) {
+                SessionEnd.discard()
+                return@LaunchedEffect
+            }
             if (currentUser.isLogin()) {
                 authRepository.endSession()
                 navController.navigate(LoginScreenDestination) {
@@ -94,6 +111,20 @@ fun App() {
                 AppNavHost(navController, Modifier.padding(bottom = innerPadding.calculateBottomPadding()))
             }
             ToastHost()
+            if (Constance.PREVIEW_MODE && currentRoute?.hasRoute(ScreenBrowserDestination::class) == false) {
+                Text(
+                    "Screens",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = White,
+                    modifier = Modifier
+                        .align(Alignment.CenterEnd)
+                        .safeDrawingPadding()
+                        .clip(RoundedCornerShape(topStart = 10.dp, bottomStart = 10.dp))
+                        .background(Ink.copy(alpha = 0.75f))
+                        .clickable { navController.navigate(ScreenBrowserDestination) }
+                        .padding(horizontal = 8.dp, vertical = 10.dp),
+                )
+            }
         }
     }
 }

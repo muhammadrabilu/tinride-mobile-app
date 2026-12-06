@@ -76,6 +76,8 @@ import com.tinride.ui.screens.passenger.ScheduleScreenDestination
 import com.tinride.ui.screens.passenger.SettingsScreen
 import com.tinride.ui.screens.passenger.SettingsScreenDestination
 import com.tinride.ui.screens.home.HomeScreenDestination
+import com.tinride.ui.screens.dev.ScreenBrowserDestination
+import com.tinride.ui.screens.dev.ScreenBrowserScreen
 import com.tinride.ui.screens.placeholder.ActivityScreenDestination
 import com.tinride.ui.screens.placeholder.ChatScreenDestination
 import com.tinride.ui.screens.placeholder.ComingSoonScreen
@@ -240,5 +242,6 @@ fun AppNavHost(navController: NavHostController, modifier: Modifier = Modifier) 
         composable<ParkDeparturesScreenDestination> { ParkDeparturesScreen(navController) }
         composable<ParkDemandScreenDestination> { ParkDemandScreen(navController) }
         composable<ParkRoutesScreenDestination> { ParkRoutesScreen(navController) }
+        composable<ScreenBrowserDestination> { ScreenBrowserScreen(navController) }
     }
 }

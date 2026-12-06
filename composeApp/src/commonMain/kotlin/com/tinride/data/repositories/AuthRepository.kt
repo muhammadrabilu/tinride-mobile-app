@@ -2,6 +2,7 @@ package com.tinride.data.repositories
 
 import com.tinride.core.di.HttpClientAuth
 import com.tinride.core.di.HttpClientNoAuth
+import com.tinride.core.util.Constance
 import com.tinride.core.util.networkErrorMessage
 import com.tinride.data.local.db.AppDatabase
 import com.tinride.data.local.model.CurrentUser
@@ -14,6 +15,7 @@ import com.tinride.shared.data.local.model.LoginResponse
 import com.tinride.shared.data.local.model.DriverSignup
 import com.tinride.shared.data.local.model.ParkSignup
 import com.tinride.shared.data.local.model.PassengerSignup
+import com.tinride.shared.data.local.model.User
 import io.ktor.client.HttpClient
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
@@ -46,12 +48,38 @@ class AuthRepository(
     private val _verify = MutableStateFlow<UIResponse<Unit>>(UIResponse.Loading(false))
     val verify: StateFlow<UIResponse<Unit>> = _verify.asStateFlow()
 
+    // Preview mode: the role picked on Login or sign up, given to the local user when any code is "verified"
+    private var previewRole: String = "passenger"
+
+    /** Preview mode: the code "went" at once and another can be asked for after 5 s. */
+    private fun previewSent(role: String?): Boolean {
+        if (!Constance.PREVIEW_MODE) return false
+        role?.let { previewRole = it }
+        _sendCode.value = UIResponse.Success(5_000L)
+        return true
+    }
+
+    /** Preview mode: signs in locally as [role] (also used by the Screens menu to switch role). */
+    fun previewSignIn(role: String, phoneNumber: String? = null) {
+        currentUser.saveToken("preview")
+        val name = when (role.lowercase()) {
+            "driver" -> "Musa Driver"
+            "park" -> "Terminus Motor Park"
+            "admin" -> "Tin HQ Admin"
+            else -> "Amina Passenger"
+        }
+        currentUser.saveUserInfo(
+            User(id = "preview", name = name, phoneNumber = phoneNumber ?: "+2348000000000", state = "Plateau", localGovernment = "Jos North", rating = 4.8, trips = 12, role = role.lowercase()),
+        )
+    }
+
     /**
      * Sends the login code by [channel] ("SMS" or "WHATSAPP", design 04 Verify). [role] is what the person picked on
      * Login (passenger, driver, park), so the server can say when the number belongs to another kind of account.
      * Success carries the milliseconds until another code can be asked for.
      */
     suspend fun sendCode(phoneNumber: String, channel: String = "SMS", role: String? = null) {
+        if (previewSent(role)) return
         val key = otpKey(phoneNumber)
         OtpCooldown.blockedMessage(key)?.let {
             _sendCode.value = UIResponse.Error(it)
@@ -81,6 +109,7 @@ class AuthRepository(
      * (POST /auth/register, docs/api/auth.md). Then the code screen takes over as at login.
      */
     suspend fun register(signup: DriverSignup) {
+        if (previewSent("driver")) return
         _sendCode.value = UIResponse.Loading(true)
         _sendCode.value = try {
             val response = httpClient.post("/auth/register") { setBody(signup.copy(phoneNumber = otpKey(signup.phoneNumber))) }
@@ -93,6 +122,7 @@ class AuthRepository(
 
     /** Park sign up (design 11): same as [register] for parks; POST /auth/register with the park's details. */
     suspend fun registerPark(signup: ParkSignup) {
+        if (previewSent("park")) return
         _sendCode.value = UIResponse.Loading(true)
         _sendCode.value = try {
             val response = httpClient.post("/auth/register") { setBody(signup.copy(phoneNumber = otpKey(signup.phoneNumber))) }
@@ -105,6 +135,7 @@ class AuthRepository(
 
     /** Passenger sign up (design 02): POST /auth/register, then the code screen. */
     suspend fun registerPassenger(signup: PassengerSignup) {
+        if (previewSent("passenger")) return
         _sendCode.value = UIResponse.Loading(true)
         _sendCode.value = try {
             val response = httpClient.post("/auth/register") { setBody(signup.copy(phoneNumber = otpKey(signup.phoneNumber))) }
@@ -117,6 +148,11 @@ class AuthRepository(
 
     @OptIn(ExperimentalUuidApi::class)
     suspend fun verifyCode(phoneNumber: String, otp: String) {
+        if (Constance.PREVIEW_MODE) {
+            previewSignIn(previewRole, phoneNumber)
+            _verify.value = UIResponse.Success(Unit)
+            return
+        }
         val deviceID = currentUser.getDeviceID() ?: Uuid.random().toString()
         _verify.value = UIResponse.Loading(true)
         _verify.value = try {
