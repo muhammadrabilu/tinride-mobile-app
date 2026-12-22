@@ -172,8 +172,53 @@ fun PhoneField(
     }
 }
 
-/** "0803 123 4567" or "803 123 4567" → "+2348031234567". */
-fun nigerianPhoneNumber(local: String): String = "+234" + local.filter { it.isDigit() }.removePrefix("0")
+/** "0803 123 4567", "803 123 4567" or a pasted "+234 803 123 4567" → "+2348031234567". */
+fun nigerianPhoneNumber(local: String): String = "+234" + nationalDigits(local)
+
+// The 10 digits after +234, whether typed with the leading 0, without it, or pasted with the country code
+private fun nationalDigits(input: String): String {
+    val digits = input.filter { it.isDigit() }
+    return when {
+        digits.length == 13 && digits.startsWith("234") -> digits.drop(3)
+        else -> digits.removePrefix("0")
+    }
+}
+
+/** The most digits the phone field takes; spaces don't count. */
+const val PHONE_MAX_DIGITS = 12
+
+/**
+ * What the phone field keeps of [input]: digits and spaces, at most [PHONE_MAX_DIGITS] digits. A number pasted with
+ * the country code (+234 803 123 4567, 13 digits) becomes 0803 123 4567 rather than being cut short.
+ */
+fun limitPhoneInput(input: String): String {
+    var text = input.filter { it.isDigit() || it == ' ' }.trimStart()
+    if (text.count { it.isDigit() } > PHONE_MAX_DIGITS && text.startsWith("234")) text = "0" + text.drop(3).trimStart()
+    var digits = 0
+    val kept = text.takeWhile { if (it.isDigit()) ++digits <= PHONE_MAX_DIGITS else true }
+    // Cut at the limit: a space before the dropped digits would just sit at the end
+    return if (kept.length < text.length) kept.trimEnd() else kept
+}
+
+/**
+ * A Nigerian mobile number: 10 digits after +234 starting 70, 71, 80, 81, 90 or 91 (MTN, Airtel, Glo, 9mobile and
+ * the newer 07x/09x ranges). Landlines and other countries' numbers can't receive the login code by SMS or WhatsApp.
+ */
+fun isNigerianMobile(input: String): Boolean = NIGERIAN_MOBILE.matches(nationalDigits(input))
+
+/** What's wrong with [input] as a Nigerian mobile number, for the field's error line; null when it's fine. */
+fun nigerianMobileError(input: String): String? {
+    val digits = nationalDigits(input)
+    return when {
+        digits.isEmpty() -> "Enter your phone number."
+        digits.length < 10 -> "This number is too short. Enter all 11 digits, like 0803 123 4567."
+        digits.length > 10 -> "This number is too long. Enter 11 digits, like 0803 123 4567."
+        !NIGERIAN_MOBILE.matches(digits) -> "Enter a Nigerian mobile number. It starts with 070, 080, 081, 090 or 091."
+        else -> null
+    }
+}
+
+private val NIGERIAN_MOBILE = Regex("[789][01]\\d{8}")
 
 /** A field label. All-caps labels get the eyebrow style used across the spec ("NATIONAL ID", "PHONE NUMBER"). */
 @Composable

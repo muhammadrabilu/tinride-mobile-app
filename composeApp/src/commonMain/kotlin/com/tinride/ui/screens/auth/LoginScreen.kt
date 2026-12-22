@@ -55,6 +55,8 @@ import com.tinride.shared.ui.component.BackButton
 import com.tinride.shared.ui.component.SegmentedTabs
 import com.tinride.shared.ui.component.TinLogo
 import com.tinride.shared.ui.component.designBottom
+import com.tinride.shared.ui.component.limitPhoneInput
+import com.tinride.shared.ui.component.nigerianMobileError
 import com.tinride.shared.ui.component.nigerianPhoneNumber
 import com.tinride.shared.ui.theme.CardFill
 import com.tinride.shared.ui.theme.DangerBadgeFill
@@ -67,6 +69,7 @@ import com.tinride.shared.ui.theme.Ink
 import com.tinride.shared.ui.theme.Line
 import com.tinride.shared.ui.theme.Muted
 import com.tinride.shared.ui.theme.Placeholder
+import com.tinride.shared.ui.theme.Danger
 import com.tinride.shared.ui.theme.White
 import kotlinx.serialization.Serializable
 
@@ -89,8 +92,8 @@ fun LoginScreen(navController: NavController) {
     // Why the last session ended (logged in elsewhere, signed out), once
     val endedBecause: String? = remember { SessionEnd.takeReason()?.message }
 
-    // Nigerian mobile numbers are 10 digits after +234 (11 with the leading 0)
-    val valid = phoneNumber.filter { it.isDigit() }.removePrefix("0").length == 10
+    // Shown after Send code is tapped with a number that isn't a Nigerian mobile; cleared when the number is edited
+    var phoneError by rememberSaveable { mutableStateOf<String?>(null) }
     val back = {
         if (!navController.popBackStack()) navController.navigate(WelcomeScreenDestination) { popUpTo(0) }
     }
@@ -158,8 +161,12 @@ fun LoginScreen(navController: NavController) {
                 }
                 AppTextField(
                     value = phoneNumber,
-                    onValueChange = { input -> phoneNumber = input.filter { it.isDigit() || it == ' ' }.take(13) },
+                    onValueChange = { input ->
+                        phoneNumber = limitPhoneInput(input)
+                        phoneError = null
+                    },
                     placeholder = "803 123 4567",
+                    isError = phoneError != null,
                     height = 54.dp,
                     borderWidth = 1.dp,
                     placeholderColor = Placeholder,
@@ -168,14 +175,18 @@ fun LoginScreen(navController: NavController) {
                     modifier = Modifier.weight(1f),
                 )
             }
+            phoneError?.let {
+                Text(it, style = MaterialTheme.typography.bodySmall, color = Danger, modifier = Modifier.padding(top = 6.dp))
+            }
             AppButton(
                 text = "Send code",
-                enabled = valid,
+                enabled = phoneNumber.any { it.isDigit() },
                 height = 56.dp,
                 textStyle = MaterialTheme.typography.titleLarge,
                 modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
             ) {
-                navController.navigate(OtpScreenDestination(nigerianPhoneNumber(phoneNumber), role.name))
+                phoneError = nigerianMobileError(phoneNumber)
+                if (phoneError == null) navController.navigate(OtpScreenDestination(nigerianPhoneNumber(phoneNumber), role.name))
             }
             Text(
                 "By continuing you agree to Tin Ride’s Terms & Privacy Policy.",
