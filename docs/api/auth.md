@@ -15,8 +15,8 @@ envelope; `message` is shown to the person as it is.
 - **`role`:** what the person picked on Login. When the number belongs to another kind of account, answer with a
   4xx and a message such as "This number is registered as a driver. Choose Driver to log in." Leave the account
   as it is.
-- The design's "I am not a robot" box is shown and must be ticked before "Verify and continue", but it checks
-  nothing yet (no check service chosen). Rate-limit `/auth/login` per number and per device.
+- The app has no "I am not a robot" check (the design's box was left out), so the server's limits are the only
+  protection: rate-limit `/auth/login` per number and per device.
 
 ## Driver sign up (design 03)
 

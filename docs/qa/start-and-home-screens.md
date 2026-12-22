@@ -35,7 +35,7 @@
 | 8 | Tap Send code | Verify: yellow header "STEP 2 · VERIFY / Confirm it is you"; SMS selected (light yellow, ink edge) |
 | 9 | Tap WhatsApp | It becomes selected; the button says "Send code by WhatsApp" |
 | 10 | Tap Send code by … | The code section appears with focus; the button counts down "Send again in N s" |
-| 11 | Enter the code, tick "I am not a robot" (spinner, then a green tick), Verify and continue | Home for the account's role; Verify stays disabled until the box is ticked |
+| 11 | Enter the code, Verify and continue | Home for the account's role; no "I am not a robot" box; Verify stays disabled until a code of 4–6 digits is entered |
 | 12 | Log in as a driver with Passenger selected | The server's message (e.g. registered as a driver) under the button |
 
 ## Homes and profile

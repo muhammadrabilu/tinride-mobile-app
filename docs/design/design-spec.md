@@ -97,7 +97,7 @@ Fares are computed by the server; the app shows what the server returns.
 | 01 | Loading / Welcome | ✅ matches the SVG; swipe or tap "Get started" → Login | `WelcomeScreen` |
 | 02 | Auth (sign up) | ✅ matches the SVG except the Password field, left out (sign in is by code) | `SignUpScreen` |
 | 03 | Driver sign up | ✅ matches the SVG; from Login's "Sign up" on the Driver tab | `DriverSignupScreen` |
-| 04 | Verify code | ✅ matches the SVG; then code entry (not drawn); the robot box is visual only | `OtpScreen` |
+| 04 | Verify code | ✅ matches the SVG, except the "I am not a robot" box, left out on purpose; then code entry (not drawn) | `OtpScreen` |
 | 05 | Login | ✅ matches the SVG; Google and Sign up say coming soon | `LoginScreen` |
 | 06 | Language | ✅ matches the SVG; saves the choice on the phone; app text stays English until translations land | `LanguageScreen` |
 | 07 | Travel: find a park | ✅ matches the SVG (Travel tab until there are bookings; then "+" on My bookings); parks found are listed in the route-row style (not drawn) | `TravelScreen`, `TravelSearchScreen` |
