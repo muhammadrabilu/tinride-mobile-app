@@ -5,7 +5,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -18,7 +17,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -30,10 +28,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
@@ -54,17 +50,11 @@ import com.tinride.shared.ui.component.HeroHeader
 import com.tinride.shared.ui.component.LineDivider
 import com.tinride.shared.ui.component.designBottom
 import com.tinride.shared.ui.icon.TinIcons
-import com.tinride.shared.ui.theme.CheckBoxEdge
-import com.tinride.shared.ui.theme.CheckPanel
-import com.tinride.shared.ui.theme.CheckPanelEdge
-import com.tinride.shared.ui.theme.CheckText
 import com.tinride.shared.ui.theme.Danger
-import com.tinride.shared.ui.theme.GoogleBlue
 import com.tinride.shared.ui.theme.Ink
 import com.tinride.shared.ui.theme.Line
 import com.tinride.shared.ui.theme.Muted
 import com.tinride.shared.ui.theme.Placeholder
-import com.tinride.shared.ui.theme.Success
 import com.tinride.shared.ui.theme.WhatsAppGreen
 import com.tinride.shared.ui.theme.White
 import com.tinride.shared.ui.theme.YellowTint
@@ -88,12 +78,11 @@ private enum class Channel(val label: String, val detail: String) {
 }
 
 /**
- * Design 04 Verify, as drawn: "STEP 2 · VERIFY / Confirm it is you", SMS or WhatsApp, "Send code by SMS", the
- * security check, and "Verify and continue". After sending, the code field appears under the button (a later step
- * the design doesn't draw).
+ * Design 04 Verify: "STEP 2 · VERIFY / Confirm it is you", SMS or WhatsApp, "Send code by SMS", and "Verify and
+ * continue". After sending, the code field appears under the button (a later step the design doesn't draw).
  *
- * The "I am not a robot" box is the design's UI only: ticking it is required to continue, but it checks nothing
- * until a check service is chosen. The server's per-number rate limit is the real protection (docs/api/auth.md).
+ * The design's "I am not a robot" box is left out on purpose: it checked nothing. The server's per-number rate limit
+ * protects code requests (docs/api/auth.md).
  */
 @Composable
 fun OtpScreen(
@@ -106,7 +95,6 @@ fun OtpScreen(
     var channel by rememberSaveable { mutableStateOf(Channel.entries.firstOrNull { it.name == sentBy } ?: Channel.SMS) }
     var code by rememberSaveable { mutableStateOf("") }
     var sent by rememberSaveable { mutableStateOf(sentBy != null) }
-    var human by rememberSaveable { mutableStateOf(false) }
     val verify by viewModel.verify.collectAsStateWithLifecycle()
     val sendState by viewModel.sendCode.collectAsStateWithLifecycle()
     var waitMs by remember { mutableLongStateOf(if (sentBy != null) 60_000L else 0L) }
@@ -185,14 +173,12 @@ fun OtpScreen(
                     fieldModifier = Modifier.focusRequester(codeFocus),
                 )
             }
-            SectionTitle("Security check", Modifier.padding(top = 15.1.dp))
-            RobotCheck(human) { human = true }
         }
         LineDivider()
         AppButton(
             text = "Verify and continue",
             style = ButtonStyle.Dark,
-            enabled = sent && human && code.length >= 4,
+            enabled = sent && code.length >= 4,
             loading = (verify as? UIResponse.Loading)?.isLoading == true,
             modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = designBottom(22.dp)).fillMaxWidth(),
         ) { viewModel.verifyCode(phoneNumber, code) }
@@ -229,55 +215,6 @@ private fun ChannelCard(channel: Channel, selected: Boolean, modifier: Modifier,
         }
         Text(channel.label, style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 9.dp))
         Text(channel.detail, style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp, fontWeight = FontWeight.Normal), color = Muted)
-    }
-}
-
-/**
- * The design's security check panel: a checkbox, "I am not a robot", and the Tin Check mark. Ticking shows a short
- * spinner, then a green tick. Visual only until a check service exists (see the screen's note).
- */
-@Composable
-private fun RobotCheck(checked: Boolean, onCheck: () -> Unit) {
-    var checking by remember { mutableStateOf(false) }
-    LaunchedEffect(checking) {
-        if (checking) {
-            delay(700)
-            checking = false
-            onCheck()
-        }
-    }
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .height(76.dp)
-            .shadow(3.dp, RoundedCornerShape(6.dp))
-            .clip(RoundedCornerShape(6.dp))
-            .background(CheckPanel)
-            .border(1.dp, CheckPanelEdge, RoundedCornerShape(6.dp))
-            .clickable(enabled = !checked && !checking) { checking = true }
-            .padding(start = 15.dp, end = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(
-            Modifier.size(28.dp).clip(RoundedCornerShape(3.dp)).background(White)
-                .border(2.dp, if (checked) Success else CheckBoxEdge, RoundedCornerShape(3.dp)),
-            contentAlignment = Alignment.Center,
-        ) {
-            when {
-                checking -> CircularProgressIndicator(color = GoogleBlue, strokeWidth = 2.dp, modifier = Modifier.size(18.dp))
-                checked -> Icon(TinIcons.Check, contentDescription = null, tint = Success, modifier = Modifier.size(20.dp))
-            }
-        }
-        Text(
-            "I am not a robot",
-            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-            modifier = Modifier.weight(1f).padding(start = 14.dp),
-        )
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Icon(TinIcons.Refresh, contentDescription = null, tint = GoogleBlue, modifier = Modifier.size(34.dp))
-            Text("Tin Check", style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.sp, fontWeight = FontWeight.Bold), color = CheckText)
-            Text("Privacy · Terms", style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.sp, fontWeight = FontWeight.Normal), color = CheckText)
-        }
     }
 }
 

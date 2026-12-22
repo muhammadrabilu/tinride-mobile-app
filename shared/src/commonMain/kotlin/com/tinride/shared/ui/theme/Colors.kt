@@ -75,12 +75,6 @@ val BuddyFox = Color(0xFF2A2A28)
 val BuddyPanda = Color(0xFFE4E0D2)
 val BuddyCat = Color(0xFFFFD65C)
 
-/** The security-check panel on 04 Verify: panel, its edge, the checkbox edge, the small print. */
-val CheckPanel = Color(0xFFF9F9F9)
-val CheckPanelEdge = Color(0xFFD3D3D3)
-val CheckBoxEdge = Color(0xFFC1C1C1)
-val CheckText = Color(0xFF555555)
-
 /** The green toggle's track when off (21 Settings). */
 val ToggleOff = Color(0xFFD6D3C8)
 
