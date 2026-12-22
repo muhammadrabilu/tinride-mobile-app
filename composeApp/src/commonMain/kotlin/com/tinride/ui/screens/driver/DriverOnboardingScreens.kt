@@ -1,5 +1,8 @@
 package com.tinride.ui.screens.driver
 
+import com.tinride.shared.ui.component.limitPhoneInput
+import com.tinride.shared.ui.component.nigerianMobileError
+import com.tinride.shared.ui.component.nigerianPhoneNumber
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -133,11 +136,12 @@ fun DriverSignupScreen(navController: NavController, viewModel: DriverOnboarding
     var channel by rememberSaveable { mutableStateOf("SMS") }
     var pickDate by remember { mutableStateOf(false) }
     val state by viewModel.register.collectAsStateWithLifecycle()
-    val digits = phone.filter(Char::isDigit).trimStart('0')
+    // The same number Login sends, however it was typed or pasted
+    val fullNumber = nigerianPhoneNumber(phone)
     LaunchedEffect(state) {
         when (val s = state) {
             is UIResponse.Success -> {
-                navController.navigate(OtpScreenDestination("+234$digits", "DRIVER", sentBy = channel))
+                navController.navigate(OtpScreenDestination(fullNumber, "DRIVER", sentBy = channel))
                 // The code screen counts down from the time it was sent
                 viewModel.resetRegister()
             }
@@ -149,7 +153,8 @@ fun DriverSignupScreen(navController: NavController, viewModel: DriverOnboarding
         first.isBlank() || last.isBlank() -> "Enter your first and last name"
         dob == null -> "Choose your date of birth"
         gender == null -> "Choose your gender"
-        digits.length != 10 -> "Enter your phone number"
+        // The other lines here have no full stop; the Register toast adds one
+        nigerianMobileError(phone) != null -> nigerianMobileError(phone)!!.removeSuffix(".")
         else -> null
     }
 
@@ -185,7 +190,7 @@ fun DriverSignupScreen(navController: NavController, viewModel: DriverOnboarding
                     listOf("MALE" to "Male", "FEMALE" to "Female", "OTHER" to "Other").forEach { (code, label) -> Pill(label, gender == code) { gender = code } }
                 }
                 Label("Phone number", 23.dp)
-                Field(phone, { phone = it.filter { c -> c.isDigit() || c == ' ' }.take(13) }, "803 123 4567", type = KeyboardType.Phone)
+                Field(phone, { phone = limitPhoneInput(it) }, "803 123 4567", type = KeyboardType.Phone)
                 Label("After you register, verify with", 23.dp)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Pill("SMS code", channel == "SMS") { channel = "SMS" }
@@ -200,7 +205,7 @@ fun DriverSignupScreen(navController: NavController, viewModel: DriverOnboarding
             modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = designBottom(22.dp)).fillMaxWidth(),
         ) {
             if (missing != null) AppToast.showMessage("$missing.")
-            else viewModel.register(DriverSignup(first.trim(), last.trim(), dob!!, gender!!, "0$digits", channel))
+            else viewModel.register(DriverSignup(first.trim(), last.trim(), dob!!, gender!!, "0" + fullNumber.removePrefix("+234"), channel))
         }
     }
 

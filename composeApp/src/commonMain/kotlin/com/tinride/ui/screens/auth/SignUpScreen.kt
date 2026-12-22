@@ -1,5 +1,8 @@
 package com.tinride.ui.screens.auth
 
+import com.tinride.shared.ui.component.limitPhoneInput
+import com.tinride.shared.ui.component.nigerianMobileError
+import com.tinride.shared.ui.component.nigerianPhoneNumber
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -118,10 +121,11 @@ fun SignUpScreen(navController: NavController, viewModel: SignUpViewModel = koin
     var state by rememberSaveable { mutableStateOf("Plateau") }
     var lga by rememberSaveable { mutableStateOf("Jos North") }
     val register by viewModel.register.collectAsStateWithLifecycle()
-    val digits = phone.filter(Char::isDigit).trimStart('0')
+    // The same number Login sends, however it was typed or pasted
+    val fullNumber = nigerianPhoneNumber(phone)
     LaunchedEffect(register) {
         when (val s = register) {
-            is UIResponse.Success -> { navController.navigate(OtpScreenDestination("+234$digits", "PASSENGER", sentBy = "SMS")); viewModel.reset() }
+            is UIResponse.Success -> { navController.navigate(OtpScreenDestination(fullNumber, "PASSENGER", sentBy = "SMS")); viewModel.reset() }
             is UIResponse.Error -> { AppToast.showMessage(s.error, isError = true); viewModel.reset() }
             else -> Unit
         }
@@ -162,7 +166,7 @@ fun SignUpScreen(navController: NavController, viewModel: SignUpViewModel = koin
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Box(Modifier.width(70.dp).height(52.dp).clip(RoundedCornerShape(14.dp)).background(CardFill).border(1.dp, Line, RoundedCornerShape(14.dp)),
                     contentAlignment = Alignment.CenterStart) { Text("+234", style = ds(15f, 700), modifier = Modifier.padding(start = 15.dp)) }
-                Box(Modifier.weight(1f)) { Field(phone, { phone = it.filter { c -> c.isDigit() || c == ' ' }.take(13) }, "803 123 4567", type = KeyboardType.Phone) }
+                Box(Modifier.weight(1f)) { Field(phone, { phone = limitPhoneInput(it) }, "803 123 4567", type = KeyboardType.Phone) }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Column(Modifier.weight(1f)) {
@@ -181,12 +185,12 @@ fun SignUpScreen(navController: NavController, viewModel: SignUpViewModel = koin
             AppButton("Continue", height = 56.dp, radius = 18.dp, textStyle = ds(16f, 800), loading = (register as? UIResponse.Loading)?.isLoading == true) {
                 val problem = when {
                     name.isBlank() -> "Enter your full name."
-                    digits.length != 10 -> "Enter your phone number."
+                    nigerianMobileError(phone) != null -> nigerianMobileError(phone)
                     lga.isBlank() -> "Enter your local government."
                     else -> null
                 }
                 if (problem != null) AppToast.showMessage(problem)
-                else viewModel.register(PassengerSignup(name.trim(), "0$digits", state, lga.trim()))
+                else viewModel.register(PassengerSignup(name.trim(), "0" + fullNumber.removePrefix("+234"), state, lga.trim()))
             }
             Row(Modifier.fillMaxWidth().paddingFromBaseline(top = 31.dp), horizontalArrangement = Arrangement.Center) {
                 Text("Already have an account?  ", style = ds(13f, 600), color = MutedStrong)

@@ -1,5 +1,8 @@
 package com.tinride.ui.screens.park
 
+import com.tinride.shared.ui.component.limitPhoneInput
+import com.tinride.shared.ui.component.nigerianMobileError
+import com.tinride.shared.ui.component.nigerianPhoneNumber
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -100,10 +103,11 @@ fun ParkSignupScreen(navController: NavController, viewModel: ParkSignupViewMode
     var vehicles by rememberSaveable { mutableStateOf("") }
     var routes by rememberSaveable { mutableStateOf(listOf<String>()) }
     val state by viewModel.register.collectAsStateWithLifecycle()
-    val digits = phone.filter(Char::isDigit).trimStart('0')
+    // The same number Login sends, however it was typed or pasted
+    val fullNumber = nigerianPhoneNumber(phone)
     LaunchedEffect(state) {
         when (val s = state) {
-            is UIResponse.Success -> { navController.navigate(OtpScreenDestination("+234$digits", "PARK", sentBy = "SMS")); viewModel.reset() }
+            is UIResponse.Success -> { navController.navigate(OtpScreenDestination(fullNumber, "PARK", sentBy = "SMS")); viewModel.reset() }
             is UIResponse.Error -> { AppToast.showMessage(s.error, isError = true); viewModel.reset() }
             else -> Unit
         }
@@ -144,7 +148,7 @@ fun ParkSignupScreen(navController: NavController, viewModel: ParkSignupViewMode
         Label("Owner / manager name", 23.dp)
         Field(owner, { owner = it.take(60) }, "Full name", caps = KeyboardCapitalization.Words)
         Label("Phone number", 23.dp)
-        Field(phone, { phone = it.filter { c -> c.isDigit() || c == ' ' }.take(13) }, "0803 000 0000", type = KeyboardType.Phone)
+        Field(phone, { phone = limitPhoneInput(it) }, "0803 000 0000", type = KeyboardType.Phone)
         Label("City / state", 23.dp)
         Field(city, { city = it.take(40) }, "City, state", caps = KeyboardCapitalization.Words)
         Label("Park address", 23.dp)
@@ -169,14 +173,14 @@ fun ParkSignupScreen(navController: NavController, viewModel: ParkSignupViewMode
             val problem = when {
                 park.isBlank() -> "Enter your park's name."
                 owner.isBlank() -> "Enter the owner or manager's name."
-                digits.length != 10 -> "Enter a phone number."
+                nigerianMobileError(phone) != null -> nigerianMobileError(phone)
                 address.isBlank() -> "Enter the park's address."
                 (vehicles.toIntOrNull() ?: 0) < 1 -> "Enter how many vehicles you have."
                 routes.isEmpty() -> "Choose the routes you run."
                 else -> null
             }
             if (problem != null) AppToast.showMessage(problem)
-            else viewModel.register(ParkSignup(park.trim(), owner.trim(), "0$digits", city.trim(), address.trim(), vehicles.toInt(), routes))
+            else viewModel.register(ParkSignup(park.trim(), owner.trim(), "0" + fullNumber.removePrefix("+234"), city.trim(), address.trim(), vehicles.toInt(), routes))
         }
         Spacer(Modifier.height(8.dp))
     }
