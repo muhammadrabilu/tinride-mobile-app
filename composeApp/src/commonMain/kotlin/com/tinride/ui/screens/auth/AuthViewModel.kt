@@ -13,8 +13,8 @@ class AuthViewModel(private val authRepository: AuthRepository) : ViewModel() {
     val sendCode = authRepository.sendCode
     val verify = authRepository.verify
 
-    fun sendCode(phoneNumber: String, channel: String = "SMS", role: String? = null) {
-        viewModelScope.launch { authRepository.sendCode(phoneNumber.replace(" ", ""), channel, role) }
+    fun sendCode(phoneNumber: String, channel: String = "SMS") {
+        viewModelScope.launch { authRepository.sendCode(phoneNumber.replace(" ", ""), channel) }
     }
 
     fun verifyCode(phoneNumber: String, otp: String) {

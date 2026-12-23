@@ -29,7 +29,7 @@ import kotlin.uuid.Uuid
  * Logging in with a phone number and an SMS code, and logging out. The pattern every repository follows:
  * a StateFlow<UIResponse<T>> the screen collects, Loading → Success or Error with a message the user can act on.
  *
- * API (docs/api/auth.md): POST /auth/login {phoneNumber, channel, role} → {resentCount: ms until another code};
+ * API (docs/api/auth.md): POST /auth/login {phoneNumber, channel} → {resentCount: ms until another code};
  * POST /auth/validate-otp
  * {phoneNumber, otp, deviceID} → LoginResponse; POST /auth/logout. Responses are {status, message, data}.
  */
@@ -47,11 +47,11 @@ class AuthRepository(
     val verify: StateFlow<UIResponse<Unit>> = _verify.asStateFlow()
 
     /**
-     * Sends the login code by [channel] ("SMS" or "WHATSAPP", design 04 Verify). [role] is what the person picked on
-     * Login (passenger, driver, park), so the server can say when the number belongs to another kind of account.
-     * Success carries the milliseconds until another code can be asked for.
+     * Sends the login code by [channel] ("SMS" or "WHATSAPP", design 04 Verify). No role: the server sends the
+     * account's role with the login, and that picks the home screen. Success carries the milliseconds until another
+     * code can be asked for.
      */
-    suspend fun sendCode(phoneNumber: String, channel: String = "SMS", role: String? = null) {
+    suspend fun sendCode(phoneNumber: String, channel: String = "SMS") {
         val key = otpKey(phoneNumber)
         OtpCooldown.blockedMessage(key)?.let {
             _sendCode.value = UIResponse.Error(it)
@@ -63,7 +63,6 @@ class AuthRepository(
                 setBody(buildMap {
                     put("phoneNumber", key)
                     put("channel", channel)
-                    role?.let { put("role", it) }
                 })
             }
             if (response.status.isSuccess()) {

@@ -1,7 +1,5 @@
 package com.tinride.ui.screens.auth
 
-import com.tinride.ui.screens.park.ParkSignupScreenDestination
-import com.tinride.ui.screens.driver.DriverSignupScreenDestination
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -47,12 +45,10 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.tinride.core.util.AppToast
 import com.tinride.core.util.SessionEnd
-import com.tinride.shared.data.local.model.UserRole
 import com.tinride.shared.ui.component.AppButton
 import com.tinride.shared.ui.component.AppCard
 import com.tinride.shared.ui.component.AppTextField
 import com.tinride.shared.ui.component.BackButton
-import com.tinride.shared.ui.component.SegmentedTabs
 import com.tinride.shared.ui.component.TinLogo
 import com.tinride.shared.ui.component.designBottom
 import com.tinride.shared.ui.component.limitPhoneInput
@@ -76,19 +72,19 @@ import kotlinx.serialization.Serializable
 @Serializable
 object LoginScreenDestination
 
-/** Who is logging in (design 05): sent with the code request so the server can catch the wrong account type. */
-private val LOGIN_ROLES = listOf(UserRole.PASSENGER, UserRole.DRIVER, UserRole.PARK)
-
 /**
- * Design 05 Login: back, logo, "Welcome back", Passenger / Driver / Park, Continue with Google, the phone number and
- * Send code. Send code opens 04 Verify, where the code is sent by SMS or WhatsApp.
+ * Design 05 Login: back, logo, "Welcome back", Continue with Google, the phone number and Send code. Send code opens
+ * 04 Verify, where the code is sent by SMS or WhatsApp.
  *
- * Not yet: Google sign-in (needs the Google client set up). Sign up: passengers on 02, drivers on 03, parks on 11.
+ * The design's Passenger / Driver / Park tabs are left out on purpose: the account's role comes back from the server
+ * after the code, and picks the home screen. The role is chosen only at sign up (Sign up opens 02, which leads to
+ * driver 03 and park 11).
+ *
+ * Not yet: Google sign-in (needs the Google client set up).
  */
 @Composable
 fun LoginScreen(navController: NavController) {
     var phoneNumber by rememberSaveable { mutableStateOf("") }
-    var role by rememberSaveable { mutableStateOf(UserRole.PASSENGER) }
     // Why the last session ended (logged in elsewhere, signed out), once
     val endedBecause: String? = remember { SessionEnd.takeReason()?.message }
 
@@ -123,16 +119,7 @@ fun LoginScreen(navController: NavController) {
                     Text(it, style = MaterialTheme.typography.bodyMedium, color = DangerBadgeText)
                 }
             }
-            SegmentedTabs(
-                options = LOGIN_ROLES,
-                selected = role,
-                onSelect = { role = it },
-                label = { it.name.lowercase().replaceFirstChar(Char::uppercase) },
-                height = 49.dp,
-                radius = 14.dp,
-                modifier = Modifier.fillMaxWidth().padding(top = 20.6.dp),
-            )
-            GoogleButton(Modifier.padding(top = 18.dp)) { AppToast.showMessage("Google sign-in is coming soon. Use your phone number for now.") }
+            GoogleButton(Modifier.padding(top = 20.6.dp)) { AppToast.showMessage("Google sign-in is coming soon. Use your phone number for now.") }
 
             Row(Modifier.fillMaxWidth().padding(top = 18.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f).height(1.dp).background(Line))
@@ -186,7 +173,7 @@ fun LoginScreen(navController: NavController) {
                 modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
             ) {
                 phoneError = nigerianMobileError(phoneNumber)
-                if (phoneError == null) navController.navigate(OtpScreenDestination(nigerianPhoneNumber(phoneNumber), role.name))
+                if (phoneError == null) navController.navigate(OtpScreenDestination(nigerianPhoneNumber(phoneNumber)))
             }
             Text(
                 "By continuing you agree to Tin Ride’s Terms & Privacy Policy.",
@@ -207,13 +194,7 @@ fun LoginScreen(navController: NavController) {
                 "Sign up",
                 style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.ExtraBold, textDecoration = TextDecoration.Underline),
                 color = Ink,
-                modifier = Modifier.clickable {
-                    when (role) {
-                        UserRole.DRIVER -> navController.navigate(DriverSignupScreenDestination)
-                        UserRole.PARK -> navController.navigate(ParkSignupScreenDestination)
-                        else -> navController.navigate(SignUpScreenDestination)
-                    }
-                },
+                modifier = Modifier.clickable { navController.navigate(SignUpScreenDestination) },
             )
         }
     }

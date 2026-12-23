@@ -125,7 +125,7 @@ fun SignUpScreen(navController: NavController, viewModel: SignUpViewModel = koin
     val fullNumber = nigerianPhoneNumber(phone)
     LaunchedEffect(register) {
         when (val s = register) {
-            is UIResponse.Success -> { navController.navigate(OtpScreenDestination(fullNumber, "PASSENGER", sentBy = "SMS")); viewModel.reset() }
+            is UIResponse.Success -> { navController.navigate(OtpScreenDestination(fullNumber, sentBy = "SMS")); viewModel.reset() }
             is UIResponse.Error -> { AppToast.showMessage(s.error, isError = true); viewModel.reset() }
             else -> Unit
         }

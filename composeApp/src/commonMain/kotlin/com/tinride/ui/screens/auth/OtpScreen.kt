@@ -63,11 +63,9 @@ import kotlinx.coroutines.delay
 import kotlinx.serialization.Serializable
 import org.koin.compose.viewmodel.koinViewModel
 
-/** [role] is the account type picked on Login (UserRole name). */
 @Serializable
 data class OtpScreenDestination(
     val phoneNumber: String,
-    val role: String,
     /** From driver sign up (03): the code has already gone by this channel ("SMS" / "WHATSAPP"). */
     val sentBy: String? = null,
 )
@@ -88,7 +86,6 @@ private enum class Channel(val label: String, val detail: String) {
 fun OtpScreen(
     navController: NavController,
     phoneNumber: String,
-    role: String,
     sentBy: String? = null,
     viewModel: AuthViewModel = koinViewModel(),
 ) {
@@ -152,7 +149,7 @@ fun OtpScreen(
                 loading = sending,
                 height = 46.dp,
                 modifier = Modifier.fillMaxWidth().padding(top = 12.4.dp),
-            ) { viewModel.sendCode(phoneNumber, channel.name, role.lowercase()) }
+            ) { viewModel.sendCode(phoneNumber, channel.name) }
             (sendState as? UIResponse.Error)?.let {
                 Text(it.error, style = MaterialTheme.typography.bodySmall, color = Danger, modifier = Modifier.padding(top = 8.dp))
             }

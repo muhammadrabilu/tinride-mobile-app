@@ -141,7 +141,7 @@ fun DriverSignupScreen(navController: NavController, viewModel: DriverOnboarding
     LaunchedEffect(state) {
         when (val s = state) {
             is UIResponse.Success -> {
-                navController.navigate(OtpScreenDestination(fullNumber, "DRIVER", sentBy = channel))
+                navController.navigate(OtpScreenDestination(fullNumber, sentBy = channel))
                 // The code screen counts down from the time it was sent
                 viewModel.resetRegister()
             }

@@ -185,7 +185,7 @@ fun AppNavHost(navController: NavHostController, modifier: Modifier = Modifier) 
         composable<LoginScreenDestination> { LoginScreen(navController) }
         composable<OtpScreenDestination> {
             val route: OtpScreenDestination = it.toRoute()
-            OtpScreen(navController, phoneNumber = route.phoneNumber, role = route.role, sentBy = route.sentBy)
+            OtpScreen(navController, phoneNumber = route.phoneNumber, sentBy = route.sentBy)
         }
         composable<HomeScreenDestination> { HomeScreen(navController) }
         composable<ProfileScreenDestination> { ProfileScreen(navController) }
