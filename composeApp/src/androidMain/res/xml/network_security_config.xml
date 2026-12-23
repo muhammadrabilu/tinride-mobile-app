@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Release: https only (Android's default, spelled out). Debug builds replace this file
+     (src/androidDebug/res/xml) to reach the local backend over http. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false" />
+</network-security-config>
