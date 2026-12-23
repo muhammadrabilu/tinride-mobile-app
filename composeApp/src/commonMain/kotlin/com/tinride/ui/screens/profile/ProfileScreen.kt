@@ -1,5 +1,17 @@
 package com.tinride.ui.screens.profile
 
+import androidx.compose.ui.graphics.vector.ImageVector
+import io.github.vinceglb.filekit.PlatformFile
+import io.github.vinceglb.filekit.dialogs.compose.rememberCameraPickerLauncher
+import kotlinx.coroutines.launch
+import io.github.vinceglb.filekit.readBytes
+import io.github.vinceglb.filekit.name
+import io.github.vinceglb.filekit.dialogs.compose.rememberFilePickerLauncher
+import io.github.vinceglb.filekit.dialogs.FileKitType
+import coil3.compose.AsyncImage
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -112,7 +124,9 @@ enum class Buddy(val id: String, val emoji: String, val fill: Color) {
  * then the settings card. A tab for passengers; drivers open it from their avatar, so it has a back button then.
  *
  * Differences from the design: the phone is read-only (it's the login), and Log out is added at the end of the
- * settings card. Not yet: photo upload, dark mode, calendar, privacy, sign-in & security, language, complaints, help.
+ * settings card. The upload tile offers Take a photo (camera) or Choose from gallery, and uploads at once; with a
+ * photo, the tile shows it and also offers Remove. A photo and a buddy are one choice: saving a buddy removes the photo (the server does it).
+ * Not yet: dark mode, calendar, privacy, sign-in & security, language, complaints, help.
  */
 @Composable
 fun ProfileScreen(
@@ -122,6 +136,23 @@ fun ProfileScreen(
 ) {
     val user by koinInject<CurrentUser>().user.collectAsState()
     val save by viewModel.save.collectAsStateWithLifecycle()
+    val photoState by viewModel.photo.collectAsStateWithLifecycle()
+    val uploading = (photoState as? UIResponse.Loading)?.isLoading == true
+    var photoMenu by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val sendPhoto: (PlatformFile?) -> Unit = { file ->
+        file?.let {
+            scope.launch {
+                val bytes = it.readBytes()
+                // Checked here too, so a large photo isn't sent only to be refused
+                if (bytes.size > 10 * 1024 * 1024) AppToast.showMessage("This photo is too large. Choose one under 10 MB.", isError = true)
+                else viewModel.uploadPhoto(it.name, bytes)
+            }
+        }
+    }
+    val gallery = rememberFilePickerLauncher(type = FileKitType.Image, onResult = sendPhoto)
+    // FileKit asks for the camera permission itself; a refusal comes back as no photo
+    val camera = rememberCameraPickerLauncher(onResult = sendPhoto)
     val useLocation by viewModel.useLocation.collectAsStateWithLifecycle()
     val notifications by viewModel.rideNotifications.collectAsStateWithLifecycle()
     var name by rememberSaveable(user.name) { mutableStateOf(user.name.orEmpty()) }
@@ -146,6 +177,19 @@ fun ProfileScreen(
             else -> Unit
         }
     }
+    LaunchedEffect(photoState) {
+        when (val s = photoState) {
+            is UIResponse.Success -> {
+                AppToast.showMessage(if (user.profileImage != null) "Photo saved." else "Photo removed.")
+                viewModel.resetPhoto()
+            }
+            is UIResponse.Error -> {
+                AppToast.showMessage(s.error, isError = true)
+                viewModel.resetPhoto()
+            }
+            else -> Unit
+        }
+    }
     val phoneChanged = phone.filter { it.isDigit() } != localPhone(user.phoneNumber).filter { it.isDigit() }
     val changed = name.trim() != user.name.orEmpty() || buddy?.id != user.avatar || phoneChanged
 
@@ -160,7 +204,13 @@ fun ProfileScreen(
                 Buddy.entries.forEachIndexed { i, option ->
                     BuddyChoice(option, selected = option == buddy, modifier = Modifier.padding(start = (i * 59.445).dp, top = 169.dp)) { buddy = option }
                 }
-                UploadChoice(Modifier.padding(start = 298.03.dp, top = 168.dp)) { soon("Uploading a photo") }
+                UploadChoice(
+                    photoUrl = user.profileImage,
+                    // The photo is the current choice unless a buddy was just picked (not saved yet)
+                    selected = user.profileImage != null && buddy == null,
+                    busy = uploading,
+                    modifier = Modifier.padding(start = 298.03.dp, top = 168.dp),
+                ) { photoMenu = true }
 
                 FieldTitle("Full name", 0.dp)
                 FieldTitle("Phone", 179.dp)
@@ -228,6 +278,17 @@ fun ProfileScreen(
         )
     }
 
+    // Camera or gallery, and Remove with a photo (the design draws only the upload tile)
+    if (photoMenu) {
+        PhotoMenu(
+            hasPhoto = user.profileImage != null,
+            onCamera = { photoMenu = false; camera.launch() },
+            onGallery = { photoMenu = false; gallery.launch() },
+            onRemove = { photoMenu = false; viewModel.removePhoto() },
+            onDismiss = { photoMenu = false },
+        )
+    }
+
     // Sign-in & security: a sheet the design doesn't draw, holding Log out (the passenger designs have no other)
     if (showSecurity) {
         AlertDialog(
@@ -269,8 +330,12 @@ private fun ProfileHeader(user: User, buddy: Buddy?, onBack: (() -> Unit)?) {
                 .border(3.dp, Yellow, RoundedCornerShape(26.dp)),
             contentAlignment = Alignment.Center,
         ) {
-            if (buddy != null) Text(buddy.emoji, fontSize = 44.sp)
-            else Text(initials(user.name), style = MaterialTheme.typography.displaySmall, color = Ink)
+            when {
+                buddy != null -> Text(buddy.emoji, fontSize = 44.sp)
+                user.profileImage != null -> AsyncImage(user.profileImage, contentDescription = user.name,
+                    contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                else -> Text(initials(user.name), style = MaterialTheme.typography.displaySmall, color = Ink)
+            }
         }
         Text(user.name ?: "Your name", style = MaterialTheme.typography.headlineMedium.copy(letterSpacing = (-0.5).sp), color = White,
             maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 98.dp).paddingFromBaseline(top = 59.5.dp))
@@ -291,6 +356,37 @@ private fun ProfileHeader(user: User, buddy: Buddy?, onBack: (() -> Unit)?) {
     }
 }
 
+/** Where the profile photo comes from: take one with the camera or pick one from the gallery; remove the current one. */
+@Composable
+private fun PhotoMenu(hasPhoto: Boolean, onCamera: () -> Unit, onGallery: () -> Unit, onRemove: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = White,
+        title = { Text(if (hasPhoto) "Change your photo" else "Add a photo", style = MaterialTheme.typography.titleLarge) },
+        text = {
+            Column {
+                PhotoMenuRow("Take a photo", TinIcons.Camera, Ink, onCamera)
+                PhotoMenuRow("Choose from gallery", TinIcons.Upload, Ink, onGallery)
+                if (hasPhoto) PhotoMenuRow("Remove photo", TinIcons.Close, Danger, onRemove)
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text("Cancel", color = Ink, style = MaterialTheme.typography.labelLarge) }
+        },
+    )
+}
+
+@Composable
+private fun PhotoMenuRow(text: String, icon: ImageVector, color: Color, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick).padding(vertical = 12.dp, horizontal = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(22.dp))
+        Text(text, style = MaterialTheme.typography.titleSmall, color = color, modifier = Modifier.padding(start = 14.dp))
+    }
+}
+
 /** A buddy (design: 50 circle in its colour, 28 px emoji; selected has a 3 px ink ring). */
 @Composable
 private fun BuddyChoice(buddy: Buddy, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
@@ -304,12 +400,17 @@ private fun BuddyChoice(buddy: Buddy, selected: Boolean, modifier: Modifier, onC
     }
 }
 
-/** Upload a photo (design: 51 × 52 dashed outline, r24, camera 22). */
+/**
+ * Upload a photo (design: 51 × 52 dashed outline, r24, camera 22). With a photo it shows the photo, with the 3 px ink
+ * ring of a selected buddy when the photo is the current choice; a spinner while uploading.
+ */
 @Composable
-private fun UploadChoice(modifier: Modifier, onClick: () -> Unit) {
+private fun UploadChoice(photoUrl: String?, selected: Boolean, busy: Boolean, modifier: Modifier, onClick: () -> Unit) {
     Box(
         modifier.size(50.97.dp, 52.dp).clip(RoundedCornerShape(24.dp))
+            .then(if (selected) Modifier.border(3.dp, Ink, RoundedCornerShape(24.dp)) else Modifier)
             .drawBehind {
+                if (photoUrl != null) return@drawBehind
                 val w = 2.dp.toPx()
                 drawRoundRect(
                     MutedStrong,
@@ -319,10 +420,15 @@ private fun UploadChoice(modifier: Modifier, onClick: () -> Unit) {
                     style = Stroke(w, pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx()))),
                 )
             }
-            .clickable(onClick = onClick),
+            .clickable(enabled = !busy, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(TinIcons.CameraProfile, contentDescription = "Upload a photo", tint = Ink, modifier = Modifier.size(22.dp))
+        when {
+            busy -> CircularProgressIndicator(color = Ink, strokeWidth = 2.dp, modifier = Modifier.size(22.dp))
+            photoUrl != null -> AsyncImage(photoUrl, contentDescription = "Your photo", contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize().padding(if (selected) 3.dp else 0.dp).clip(RoundedCornerShape(21.dp)))
+            else -> Icon(TinIcons.CameraProfile, contentDescription = "Upload a photo", tint = Ink, modifier = Modifier.size(22.dp))
+        }
     }
 }
 

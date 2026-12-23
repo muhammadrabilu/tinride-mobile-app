@@ -63,7 +63,7 @@ import com.tinride.shared.core.util.UIResponse
 import com.tinride.shared.data.local.model.DriverSummary
 import com.tinride.shared.data.local.model.RideRequest
 import com.tinride.shared.data.local.model.User
-import com.tinride.shared.ui.component.InitialsAvatar
+import com.tinride.ui.screens.component.UserAvatar
 import com.tinride.shared.ui.icon.TinIcons
 import com.tinride.shared.ui.theme.CardFill
 import com.tinride.shared.ui.theme.DisabledText
@@ -197,8 +197,8 @@ private fun Header(
     onIdCard: () -> Unit,
 ) {
     Box(Modifier.fillMaxWidth().height(223.dp).background(Ink).padding(horizontal = 24.dp)) {
-        InitialsAvatar(
-            user.name,
+        UserAvatar(
+            user,
             size = 44.dp,
             corner = 15.dp,
             fill = Yellow,

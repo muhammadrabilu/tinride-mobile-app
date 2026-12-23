@@ -18,6 +18,15 @@ class ProfileViewModel(private val profile: ProfileRepository, private val prefs
     }
 
     fun resetSave() = profile.resetSave()
+
+    val photo = profile.photo
+    fun uploadPhoto(fileName: String, bytes: ByteArray) {
+        viewModelScope.launch { profile.uploadPhoto(fileName, bytes) }
+    }
+    fun removePhoto() {
+        viewModelScope.launch { profile.removePhoto() }
+    }
+    fun resetPhoto() = profile.resetPhoto()
     fun setUseLocation(on: Boolean) = prefs.setUseLocation(on)
     fun setRideNotifications(on: Boolean) = prefs.setRideNotifications(on)
 }
