@@ -1,5 +1,7 @@
 package com.tinride.shared.data.local.model
 
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 
 // Motor-park screens (designs 12 Park dashboard, 16 Park account). API contract: docs/api/park.md.
@@ -236,6 +238,7 @@ data class ParkSignup(
     val address: String,
     val vehicles: Int,
     val routes: List<String>,
-    val channel: String = "SMS",
-    val role: String = "park",
+    // Always sent: the app's Json leaves out default values, and the server needs the role to know it's a park
+    @OptIn(ExperimentalSerializationApi::class) @EncodeDefault val channel: String = "SMS",
+    @OptIn(ExperimentalSerializationApi::class) @EncodeDefault val role: String = "park",
 )

@@ -1,5 +1,7 @@
 package com.tinride.shared.data.local.model
 
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 
 // Driver home (design 35). API contract: docs/api/driver.md.
@@ -195,5 +197,6 @@ data class DriverSignup(
     val gender: String,
     val phoneNumber: String,
     val channel: String,
-    val role: String = "driver",
+    // Always sent: the app's Json leaves out default values, and the server needs the role to know it's a driver
+    @OptIn(ExperimentalSerializationApi::class) @EncodeDefault val role: String = "driver",
 )

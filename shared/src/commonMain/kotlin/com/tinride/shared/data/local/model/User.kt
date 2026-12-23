@@ -1,5 +1,7 @@
 package com.tinride.shared.data.local.model
 
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 
 /** The signed-in user, as the server sends it (GET /users/me, and inside the login response). */
@@ -50,6 +52,7 @@ data class PassengerSignup(
     val phoneNumber: String,
     val state: String,
     val localGovernment: String,
-    val channel: String = "SMS",
-    val role: String = "passenger",
+    // Always sent: the app's Json leaves out default values; explicit so the server never has to guess
+    @OptIn(ExperimentalSerializationApi::class) @EncodeDefault val channel: String = "SMS",
+    @OptIn(ExperimentalSerializationApi::class) @EncodeDefault val role: String = "passenger",
 )
