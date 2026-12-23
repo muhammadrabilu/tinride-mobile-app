@@ -96,9 +96,9 @@ Fares are computed by the server; the app shows what the server returns.
 |---|--------|--------|------|
 | 01 | Loading / Welcome | ✅ matches the SVG; swipe or tap "Get started" → Login | `WelcomeScreen` |
 | 02 | Auth (sign up) | ✅ matches the SVG except the Password field, left out (sign in is by code) | `SignUpScreen` |
-| 03 | Driver sign up | ✅ matches the SVG; from Login's "Sign up" on the Driver tab | `DriverSignupScreen` |
+| 03 | Driver sign up | ✅ matches the SVG; from the Driver tab on 02 Sign up | `DriverSignupScreen` |
 | 04 | Verify code | ✅ matches the SVG, except the "I am not a robot" box, left out on purpose; then code entry (not drawn) | `OtpScreen` |
-| 05 | Login | ✅ matches the SVG; Google and Sign up say coming soon | `LoginScreen` |
+| 05 | Login | ✅ matches the SVG, except the Passenger / Driver / Park tabs, left out on purpose (the server's role picks the home); Google says coming soon; Sign up opens 02 | `LoginScreen` |
 | 06 | Language | ✅ matches the SVG; saves the choice on the phone; app text stays English until translations land | `LanguageScreen` |
 | 07 | Travel: find a park | ✅ matches the SVG (Travel tab until there are bookings; then "+" on My bookings); parks found are listed in the route-row style (not drawn) | `TravelScreen`, `TravelSearchScreen` |
 | 08 | Park detail & seats | ✅ matches the SVG; footer stays at the bottom while the page scrolls | `ParkDetailScreen` |
@@ -122,7 +122,7 @@ Fares are computed by the server; the app shows what the server returns.
 | 26 | Live trip | ✅ matches the SVG (polling); Chat and Share not yet | `TripScreen` |
 | 27 | Scan driver ID | ✅ matches the SVG (no "Demo" link); Report not yet | `ScanDriverScreen` |
 | 28 | Chat | ✅ matches the SVG; from Live Trip; quick replies may fit one line on Android | `RideChatScreen` |
-| 29 | Profile | ✅ matches the SVG; Log out sits under Sign-in & security; calendar not linked | `ProfileScreen` |
+| 29 | Profile | ✅ matches the SVG; photo upload works (the tile then shows the photo, tap to change or remove); Log out sits under Sign-in & security; calendar not linked | `ProfileScreen` |
 | 30 | Complaint | ✅ matches the SVG; also from the driver-ID check's Report | `ComplaintScreen` |
 | 31 | Help: chatbot & FAQ | ✅ matches the SVG; the Help tab, so the bottom bar shows under it | `HelpScreen` |
 | 32 | Driver KYC | ✅ matches the SVG; from step 2 of registration | `DriverKycScreen` |

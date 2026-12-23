@@ -1,7 +1,7 @@
 # Driver app: sign up, registration, trips, earnings, commission, ID card, tools, the trip
 
 ## What's new
-- **Sign up (03):** Login → Driver tab → "Sign up". Name, date of birth, gender, phone, SMS or WhatsApp; Register
+- **Sign up (03):** Login → "Sign up" → Driver tab. Name, date of birth, gender, phone, SMS or WhatsApp; Register
   sends the code and opens the code screen with it already sent.
 - **Registration (34) and identity (32):** until Tin Ride approves the driver, Driver Home shows "Finish your
   registration". It opens the six steps; step 2 opens NIN, next of kin, address and vehicle.
@@ -25,7 +25,7 @@
 ## Sign up and registration
 | # | Steps | Expected |
 |---|-------|----------|
-| 1 | Login → Driver tab → Sign up | Yellow header "DRIVER SIGN UP / Make money with Tin Ride"; empty fields; SMS selected |
+| 1 | Login → Sign up → Driver tab | Yellow header "DRIVER SIGN UP / Make money with Tin Ride"; empty fields; SMS selected |
 | 2 | Tap Register with nothing filled | Toast naming what's missing |
 | 3 | Fill all, choose WhatsApp, Register | Code screen with WhatsApp chosen and the resend countdown running |
 | 4 | Enter the code | Driver Home with "Finish your registration · 1 of 6 steps done" |

@@ -3,8 +3,8 @@
 ## What's new
 - **Welcome (01):** logo and "Plateau State", the illustration, "Ride anywhere in Jos", and "Get started" (swipe the
   yellow thumb right, or tap). First screen when signed out; opens Login.
-- **Login (05):** back to Welcome, logo, "Welcome back", Passenger / Driver / Park, Continue with Google (coming
-  soon), the phone number, Send code (opens Verify), Sign up (coming soon).
+- **Login (05):** back to Welcome, logo, "Welcome back", Continue with Google (coming soon), the phone number, Send
+  code (opens Verify), Sign up (opens 02). No Passenger / Driver / Park tabs: the role comes from the server.
 - **Verify (04):** SMS or WhatsApp cards, "Send code by …", then the code and "Verify and continue". The role and
   channel go to the server (`docs/api/auth.md`).
 - **Passenger Home (17):** floating area / EN / dark-mode buttons, hours pill, destination box with "Now", vehicle art
