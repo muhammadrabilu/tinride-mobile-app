@@ -34,7 +34,9 @@ envelope; `message` is shown to the person as it is.
   a finished one gets a 409 "This number already has a Tin Ride account. Log in instead."
 - **Park sign up:** `POST /auth/register` with `{ parkName, ownerName, phoneNumber, city, address, vehicles, routes,
   channel, role: "park" }`; the account's name is the owner's.
-- **No SMS provider yet:** codes are written to the backend's log (see its README).
+- **Dev profile** (the backend run from the IDE, or `SPRING_PROFILES_ACTIVE=dev`): no code is sent; **123456**
+  logs anyone in. Prod sends real codes and won't start with a fixed code.
+- **No SMS provider yet:** in prod, codes are written to the backend's log (see its README).
 - **Admins** can't sign up: `ADMIN_PHONE` in the backend's `.env` creates the admin account.
 
 ## Driver sign up (design 03)

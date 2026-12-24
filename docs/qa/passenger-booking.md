@@ -25,7 +25,7 @@
   recent rides
 - A driver account that can accept the ride, and that driver's ID card QR (or the card code shown as a QR on
   another screen)
-- Test Monday–Friday between 10:00 AM and 3:30 PM, unless the step says otherwise
+- Any day or time: rides run 24/7
 
 ## Places
 | # | Steps | Expected |
@@ -50,7 +50,7 @@
 | 6 | Server says high demand | "High demand" badge under the fare |
 | 7 | Turn off the network, reopen Book | Error card with "Try again"; Book is disabled |
 | 8 | Home → tap the Motorcycle tile → choose a route | Book opens with Motorcycle selected |
-| 9 | Book outside ride hours (phone clock after 3:30 PM or at a weekend) | Pill says "Closed"; button disabled; note about ride hours |
+| 9 | Book late at night or at a weekend | The pill says "Open · 24 hours, every day"; Book works |
 | 10 | Tap "Book Car · ₦…" | Spinner, then Live Trip; Back goes Home, not Book |
 | 11 | Change the price on the server between quote and book (409) | The server's message under the fare; still on Book |
 

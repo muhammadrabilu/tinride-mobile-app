@@ -8,7 +8,7 @@
 - **Settings (design 21):** calendar, language, privacy, and sign-in & security switches, saved on the phone.
   Calendar sync, downloading your data, deleting the account and the device list aren't built yet and say so.
 - **Schedule (design 22):** book a ride for later: date, time, route, vehicle, Once or Weekdays, and Go & Come.
-  Only weekdays between 10:00 AM and 3:30 PM can be booked.
+  Any day and time at least 30 minutes ahead.
 - **Travel by park (designs 07–10):** find a park for a route and day, see the park and pick seats, confirm your
   name and phone, then My bookings. Nothing is paid in the app; the passenger pays at the park.
 
@@ -58,10 +58,10 @@
 ## Schedule
 | # | Steps | Expected |
 |---|-------|----------|
-| 1 | Home → Schedule → choose a destination | Schedule opens (not Book) with the next weekday and 10:00 AM |
+| 1 | Home → Schedule → choose a destination | Schedule opens (not Book) with tomorrow and 10:00 AM |
 | 2 | Book → Schedule | Schedule opens for the same route |
-| 3 | Tap the date | Calendar; weekends and past days can't be picked |
-| 4 | Tap the time, choose 5:00 PM | The time box and the hours note turn red; Confirm is disabled |
+| 3 | Tap the date | Calendar; past days can't be picked, weekends can |
+| 4 | Pick today and a time 10 minutes from now | The time box and the note ("Pick a time at least 30 minutes from now") turn red; Confirm is disabled |
 | 5 | Choose 11:30 AM, Keke, Weekdays, tap Go & Come | Summary reads "Keke · <day> · 11:30 AM · Weekdays"; the chip says "On" |
 | 6 | Tap Confirm schedule | Toast "Ride scheduled…"; back on Home; it shows under Activity → Scheduled |
 | 7 | Server rejects (422) | The server's message as a red toast; still on Schedule |

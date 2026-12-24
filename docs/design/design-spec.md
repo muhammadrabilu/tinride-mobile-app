@@ -77,10 +77,15 @@ Other helpers: `Eyebrow` (small caps labels), `ListRow`, `LineDivider`, `Initial
 ## Business rules (page 3)
 - **Ride fare:** base ₦350 + ₦100/km + ₦15/min, minimum ₦600; high demand × 1.3; vehicle factor car × 1.0,
   keke × 0.7, motorcycle × 0.55; Go & Come × 2; booking fee 2%; waiting ₦25/min after the driver arrives.
+  These are the starting values: Tin HQ changes each one (and commission and its limit) in the admin app's Fares screen.
 - **Aika errand:** Small ₦500 (5 kg), Medium ₦800 (15 kg), Large ₦1,300 (40 kg); ₦120/km; extra weight ₦40/kg;
   service fee Buy for me ₦200 · Home service ₦500 · Inspection ₦700 · Delivery ₦0; urgent +₦300; booking fee 2%;
   total rounded to the nearest ₦10, minimum ₦700.
-- **Ride hours:** Monday–Friday, 10:00 AM – 3:30 PM (`RideHours`).
+- **Ride hours:** none. Rides run 24/7; a driver gets requests whenever they're online. (The designs printed
+  "Mon–Fri · 10:00 AM – 3:30 PM" on pills and notes; those now say rides run around the clock.)
+- **Driver checks:** NIN, next of kin, licence and the vehicle are checked in person at the Tin Ride office; Tin HQ
+  then approves the driver in the admin app. There's no identity form in the phone app.
+- **Maps:** Google Maps (place search, routes, the maps on screen). Keys and setup: `docs/maps.md`.
 - **Payment:** no in-app payment; passengers pay the driver, Aika or park directly. Commission 13% of fares; a
   driver is flagged when unpaid commission reaches ₦5,000.
 - **Verification:** sign up collects State and Local Government; phone or Google login. Drivers: NIN and next of
@@ -110,26 +115,26 @@ Fares are computed by the server; the app shows what the server returns.
 | 14 | Demand radar | ✅ matches the SVG; Demand tab | `ParkDemandScreen` |
 | 15 | Routes & fares | ✅ matches the SVG; Routes tab; + adds a route | `ParkRoutesScreen` |
 | 16 | Park account | ✅ matches the SVG with `/park/account` data; reports and invites not yet | `ParkAccountScreen` |
-| 17 | Passenger home | ✅ matches the SVG (map stand-in) | `PassengerHome` |
+| 17 | Passenger home | ✅ matches the SVG; Google map centred on you (drawn map without a key); hours pill says 24 hours | `PassengerHome` |
 | 18 | Activity | ✅ matches the SVG; Activity tab | `ActivityScreen` |
 | 19 | Places | ✅ matches the SVG except the GPS "Current location" (no location yet) | `PlacesScreen` |
-| 20 | Book a ride | ✅ matches the SVG; Schedule → 22 not yet | `BookScreen` |
+| 20 | Book a ride | ✅ matches the SVG; Google map with pickup, drop-off and the road route; Schedule → 22 not yet | `BookScreen` |
 | 21 | Settings | ✅ matches the SVG; calendar sync, data download, account deletion and devices say coming soon | `SettingsScreen` |
-| 22 | Schedule | ✅ matches the SVG; weekdays 10:00 AM – 3:30 PM only | `ScheduleScreen` |
+| 22 | Schedule | ✅ matches the SVG; any day and time at least 30 min ahead (the hours note says so) | `ScheduleScreen` |
 | 23 | Aika errand | ✅ matches the SVG; Package selects the Delivery job; added items list below the field (not drawn) | `ErrandScreen` |
 | 24 | Choose your Aika | ✅ matches the SVG; photos from the server (initials until then) | `AikaPickScreen` |
-| 25 | Aika track | ✅ matches the SVG (completed); earlier steps show the current one in yellow | `ErrandTrackScreen` |
-| 26 | Live trip | ✅ matches the SVG (polling); Chat and Share not yet | `TripScreen` |
+| 25 | Aika track | ✅ matches the SVG (completed); earlier steps show the current one in yellow; Google map of the area (errands have no positions yet) | `ErrandTrackScreen` |
+| 26 | Live trip | ✅ matches the SVG (polling); Google map with the route and the driver's car; Chat and Share not yet | `TripScreen` |
 | 27 | Scan driver ID | ✅ matches the SVG (no "Demo" link); Report not yet | `ScanDriverScreen` |
 | 28 | Chat | ✅ matches the SVG; from Live Trip; quick replies may fit one line on Android | `RideChatScreen` |
 | 29 | Profile | ✅ matches the SVG; photo upload works (the tile then shows the photo, tap to change or remove); Log out sits under Sign-in & security; calendar not linked | `ProfileScreen` |
 | 30 | Complaint | ✅ matches the SVG; also from the driver-ID check's Report | `ComplaintScreen` |
 | 31 | Help: chatbot & FAQ | ✅ matches the SVG; the Help tab, so the bottom bar shows under it | `HelpScreen` |
-| 32 | Driver KYC | ✅ matches the SVG; from step 2 of registration | `DriverKycScreen` |
+| 32 | Driver KYC | ❌ removed on purpose: identity checks are done in person at the office | — |
 | 33 | Driver tools | ✅ matches the SVG; heat map drawn until a map provider is chosen | `DriverToolsScreen` |
-| 34 | Registration progress | ✅ matches the SVG; from "Finish your registration" on Driver Home | `DriverProgressScreen` |
+| 34 | Registration progress | ✅ matches the SVG; from "Finish your registration" on Driver Home; step 2 is the office visit (no in-app KYC); shows Tin HQ's reason when rejected or suspended | `DriverProgressScreen` |
 | 35 | Driver home | ✅ matches the SVG with `/driver/*` data | `DriverHome` |
-| 36 | Driver active trip | ✅ matches the SVG (to pickup); live speed and the speed limit wait for GPS | `DriverTripScreen` |
+| 36 | Driver active trip | ✅ matches the SVG (to pickup); Google map with pickup, drop-off, route and your position; turn-by-turn and the speed limit not yet | `DriverTripScreen` |
 | 37 | Driver trips | ✅ matches the SVG; Trips tab | `DriverTripsScreen` |
 | 38 | Driver ID card | ✅ matches the SVG; from "My ID card" | `DriverIdScreen` |
 | 39 | Driver earnings | ✅ matches the SVG; Earnings tab | `DriverEarningsScreen` |
@@ -137,4 +142,4 @@ Fares are computed by the server; the app shows what the server returns.
 | 41 | Admin: Aika dispatch | ✅ matches the SVG on the phone (admin bar); Drivers, Alerts and Support point to the desktop app | `AdminAikaScreen` |
 
 ## Not in the spec yet
-Dark mode (Profile has a switch, no dark palette), the real logo and illustrations, the map provider.
+Dark mode (Profile has a switch, no dark palette), the real logo and illustrations, turn-by-turn directions.

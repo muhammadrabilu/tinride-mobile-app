@@ -69,8 +69,9 @@ app only displays them.
 
 - **`quotedFare`** is the price the passenger saw. If the price has changed since, answer **409** with a message
   like "The price has changed to ₦1,520. Check it and book again." The app shows it and keeps the passenger on Book.
-- **Outside ride hours** (Monday–Friday, 10:00 AM – 3:30 PM), answer with a 4xx whose `message` says so. The app
-  also disables Book outside those hours, using the phone's clock.
+- **No ride hours:** rides can be booked at any time.
+- **One ride at a time:** a passenger with a ride under way gets 409 "You already have a ride on the way. Open it
+  from Home."
 
 ## Following a ride
 
@@ -104,5 +105,33 @@ code belongs to another driver, has expired or isn't recognised. The app then te
   "goAndCome": false }
 ```
 
-The app only lets people pick a weekday between 10:00 AM and 3:30 PM (ride hours). The server should still reject
-other times with a 422 and a message, which the app shows. Scheduled rides then appear in `GET /activity?tab=scheduled`.
+The app lets people pick any day and time at least 30 minutes ahead. The server should reject times in the past with a
+422 and a message, which the app shows. (Not built in the backend yet.) Scheduled rides then appear in `GET /activity?tab=scheduled`.
+
+## What the backend does (tinride-backend)
+
+- **Places** come from Google (Places API, called by the backend; the key never reaches the app). `/places/search`
+  returns Google place IDs **without coordinates**; send the place back as it came, and the backend looks up its
+  position when it's used for a fare (kept 30 days). `GET /places/reverse?lat=&lng=` names a position (the pickup
+  from the phone's location). `/places/recent` comes from the passenger's own rides; `/places/saved` is empty until
+  saving places exists.
+- **Fares** use the road distance and traffic time from Google's Routes API, rounded the way the passenger sees
+  them (km to 0.1, whole minutes), with the spec's rules. `RideEstimate.route` and `Ride.route` are Google's encoded
+  polyline, drawn on the maps. Without a Google key: 503 "Place search isn't available right now…".
+- **High demand** (fares × 1.3) when at least 3 rides are waiting and more are waiting than drivers are free.
+- **The PIN** is 4 digits, only in the passenger's ride (the driver asks for it to start the trip).
+- **Dispatch:** a waiting ride is offered to one driver at a time for 20 s, nearest free driver of that vehicle first.
+- **No driver:** as soon as no driver could take the ride (none online with that vehicle, all on trips, or all skipped
+  it), or nobody accepted within 3 minutes, it's `CANCELLED` with `noDriverFound: true` and `cancelReason` "No drivers
+  are free near you right now. Try again." The passenger hears on their next poll. Live Trip then shows today's price
+  for the same trip and "Try again · ₦…", which books it again (a new ride) without choosing the places again.
+- **Cancelling:** the passenger can cancel until the trip starts (then 409 "Your trip has started, so it can't be
+  cancelled. Use SOS if you need help."). A driver who cancels sends the ride back to `SEARCHING`, and it isn't
+  offered to them again.
+- **`driverLocation`** `{lat, lng}`: the driver's last position (from `POST /driver/location`, under 2 minutes old)
+  while they're on the ride; `driverEtaMin` comes from it while `ACCEPTED`.
+- **Waiting fee:** ₦25 for each whole minute from `arrivedAt` until the trip starts; `fareSoFar` includes it, and it's
+  the final fare at completion.
+- **Driver ID card QR:** `TR-JOS-00001.<16 hex>`, the card number and a keyed hash of it; `verify-driver` checks it
+  against this ride's driver.
+

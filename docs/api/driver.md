@@ -5,7 +5,8 @@ Envelope `{status, message, data}`; bearer token. Missing fields show "—" in t
 | Method | Path | Body | Returns |
 |--------|------|------|---------|
 | GET | `/driver/summary` | | `DriverSummary` |
-| POST | `/driver/availability` | `{ online: Boolean }` | `DriverSummary` |
+| POST | `/driver/availability` | `{ online: Boolean }` | `DriverSummary`; 403 with a message until Tin HQ approves the driver, or while suspended |
+| POST | `/driver/location` | `{ lat, lng }` | none. Sent with each poll while online and on the trip screen: the passenger's map and nearest-driver dispatch use it |
 | GET | `/driver/requests/next` | | `RideRequest`, or `data: null` when nothing is offered. Polled every 5 s while online |
 | POST | `/driver/requests/{id}/accept` | | none (the ride then belongs to the driver) |
 | POST | `/driver/requests/{id}/skip` | | none |
@@ -25,6 +26,12 @@ Envelope `{status, message, data}`; bearer token. Missing fields show "—" in t
 
 Polling stands in for realtime; when a WebSocket exists, push the same `RideRequest`.
 
+**Dispatch (backend):** one waiting ride is offered to one driver at a time for 20 s (`expiresInSec`), the nearest
+free driver of the ride's vehicle type first (by `POST /driver/location`), then whoever has waited longest. Skipping
+or letting it run out passes it on; it isn't offered to that driver again. Only drivers who polled in the last 30 s
+get offers, so a closed app gets none. Accepting a ride no longer offered to you: 409 "This request is no longer
+available."
+
 ## Driver work screens (designs 33, 36–40)
 
 | Method | Path | Query / body | Returns |
@@ -40,6 +47,8 @@ Polling stands in for realtime; when a WebSocket exists, push the same `RideRequ
 | POST | `/driver/trip/{id}/arrived` \| `start` \| `complete` \| `cancel` \| `sos` | `start`: `{ pin }` | `DriverTrip`; `start` with the wrong PIN → 422 and a message |
 
 Accepting a request (`/driver/requests/{id}/accept`) should create the `DriverTrip`; the app opens the trip screen.
+`DriverTrip.route` is the encoded road route for the map; `cancel` sends the ride back to other drivers; `complete`
+returns the final fare (with waiting fees). The trip has no PIN: the passenger gives it at pickup.
 
 ```jsonc
 // DriverTrips: items are ActivityItem (docs/api/activity.md) with "person": "Ahmed D."
@@ -75,19 +84,18 @@ Accepting a request (`/driver/requests/{id}/accept`) should create the `DriverTr
 | Method | Path | Body | Returns |
 |--------|------|------|---------|
 | GET | `/driver/onboarding` | | `DriverOnboarding` |
-| POST | `/driver/onboarding/kyc` | `DriverKyc` | `DriverOnboarding` (step moves to 3) |
 
 Sign up itself is `POST /auth/register` (docs/api/auth.md).
 
 ```jsonc
-// DriverOnboarding: steps 1 Apply · 2 NIN and next of kin · 3 Office visit · 4 Document check · 5 Training · 6 Approved
-{ "approved": false, "step": 3,
+// DriverOnboarding: steps 1 Apply · 2 Office visit (identity checks are done there, not in the app) · 3 Identity and
+// documents · 4 Vehicle · 5 Training · 6 Approved. The backend sends 2 until Tin HQ approves, then 6.
+// status PENDING | APPROVED | REJECTED | SUSPENDED; statusReason is Tin HQ's reason for the last two.
+{ "approved": false, "step": 2, "status": "PENDING", "statusReason": null,
   "appointment": { "at": "Mon 16 Nov · 10:00 AM", "address": "<office address>, Jos" },
   "documents": [ { "name": "Driver's licence", "note": "Valid" }, … ] }
 
-// DriverKyc
-{ "nin": "12345678901", "nextOfKinName": "Mary Danladi", "nextOfKinRelationship": "Spouse", "nextOfKinPhone": "08059876543",
-  "homeAddress": "12 Bauchi Road, Jos North", "vehicle": "KEKE" }
 ```
 
-Until `approved`, Driver Home shows "Finish your registration" and the server should send no ride requests.
+Until `approved`, Driver Home shows "Finish your registration" and the driver can't go online. Tin HQ approves in the
+desktop admin app after the office visit (docs/api/admin.md, Drivers).

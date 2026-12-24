@@ -8,7 +8,7 @@ field stops at 12 digits.
 ## What it touches
 `LoginScreen`; the shared phone helpers in `shared/.../ui/component/Inputs.kt` (`isNigerianMobile`,
 `nigerianMobileError`, `nigerianPhoneNumber`, `limitPhoneInput`); `SignUpScreen`, `DriverOnboardingScreens` (sign up
-only; the next of kin's phone on KYC is unchanged), `ParkSignupScreen`.
+only), `ParkSignupScreen`.
 
 ## Setup
 Debug build connected to the staging server, Login open (Welcome → Get started).

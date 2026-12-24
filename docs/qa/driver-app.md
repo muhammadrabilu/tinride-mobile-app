@@ -29,12 +29,8 @@
 | 2 | Tap Register with nothing filled | Toast naming what's missing |
 | 3 | Fill all, choose WhatsApp, Register | Code screen with WhatsApp chosen and the resend countdown running |
 | 4 | Enter the code | Driver Home with "Finish your registration · 1 of 6 steps done" |
-| 5 | Tap it | "1 of 6 steps done"; step 2 current; "Verify identity" button |
-| 6 | Tap step 2 | Verify your identity; NIN shows as 1234 5678 901 while typing |
-| 7 | Save with a 10-digit NIN | Toast: your NIN has 11 digits |
-| 8 | Complete and Save & continue | Toast; back on progress with step 3 current, the office date and address, what to bring |
-| 9 | Get directions | Maps at the office address |
-| 10 | Preview driver app | Back to Driver Home |
+| 5 | Tap it | "1 of 6 steps done"; step 2 "Visit the Tin Ride office" current with "You must come in person…"; what to bring; no identity form |
+| 6 | Preview driver app | Back to Driver Home |
 
 ## Work screens
 | # | Steps | Expected |
