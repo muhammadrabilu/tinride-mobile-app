@@ -1,5 +1,7 @@
 package com.tinride.ui.screens.driver
 
+import com.tinride.ui.screens.component.routeContent
+import com.tinride.ui.screens.component.TinMap
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -95,7 +97,7 @@ fun DriverTripScreen(navController: NavController, viewModel: DriverWorkViewMode
     var askPin by remember { mutableStateOf(false) }
     var confirmCancel by remember { mutableStateOf(false) }
     var confirmSos by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { while (true) { viewModel.loadTrip(); delay(5_000) } }
+    LaunchedEffect(Unit) { while (true) { viewModel.reportLocation(); viewModel.loadTrip(); delay(5_000) } }
     val step = { verb: String, pin: String? -> scope.launch { viewModel.step(trip!!.id, verb, pin)?.let { AppToast.showMessage(it, isError = true) } }; Unit }
     val home = { navController.navigate(HomeScreenDestination) { popUpTo<HomeScreenDestination> { inclusive = true } } }
     val target = if (trip?.status == "IN_TRIP") trip.dropoff else trip?.pickup
@@ -103,7 +105,10 @@ fun DriverTripScreen(navController: NavController, viewModel: DriverWorkViewMode
 
     Box(Modifier.fillMaxSize().background(White)) {
         val inset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-        MapPlaceholder(Modifier.fillMaxSize(), MapScene.Drive, topInset = inset)
+        // The driver's own position is the blue dot; the passenger's pickup and drop-off are the pins
+        TinMap(routeContent(trip?.pickup, trip?.dropoff, trip?.route, showMyLocation = true), Modifier.fillMaxSize(), topInset = inset) {
+            MapPlaceholder(Modifier.fillMaxSize(), MapScene.Drive, topInset = inset)
+        }
         Box(Modifier.fillMaxSize().statusBarsPadding()) {
             trip?.instruction?.takeIf { showTurn && trip.status in setOf("TO_PICKUP", "IN_TRIP") }?.let { step ->
                 Box(Modifier.padding(12.dp).fillMaxWidth().height(70.dp).shadow(12.dp, RoundedCornerShape(18.dp)).background(NavBar, RoundedCornerShape(18.dp))) {

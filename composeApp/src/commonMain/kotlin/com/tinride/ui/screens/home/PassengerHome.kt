@@ -1,5 +1,14 @@
 package com.tinride.ui.screens.home
 
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import com.tinride.ui.screens.component.rememberLocationPermission
+import com.tinride.ui.screens.component.TinMap
+import com.tinride.ui.screens.component.MapContent
+import com.tinride.data.local.model.AppPreferences
+import com.tinride.core.location.LocationSource
+import com.tinride.core.location.GeoPoint
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -48,7 +57,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.NavController
 import com.tinride.core.util.AppToast
-import com.tinride.core.util.RideHours
 import com.tinride.data.repositories.PlacesRepository
 import com.tinride.data.repositories.RideRepository
 import com.tinride.shared.core.util.UIResponse
@@ -80,10 +88,33 @@ import org.koin.android.annotation.KoinViewModel
 import org.koin.compose.viewmodel.koinViewModel
 
 @KoinViewModel
-class PassengerHomeViewModel(private val rides: RideRepository, private val places: PlacesRepository) : ViewModel() {
+class PassengerHomeViewModel(
+    private val rides: RideRepository,
+    private val places: PlacesRepository,
+    private val location: LocationSource,
+    private val prefs: AppPreferences,
+) : ViewModel() {
     val active = rides.active
     val recent = places.recent
     val draft = rides.draft
+
+    private val _position = MutableStateFlow<GeoPoint?>(null)
+    /** The phone's position, once known: the map centres on it. */
+    val position: StateFlow<GeoPoint?> = _position.asStateFlow()
+
+    /** Off in Profile ("Location"): Home neither asks nor uses it. */
+    val wantsLocation: Boolean get() = prefs.useLocation.value.value
+
+    /** Finds where the passenger is; with no pickup chosen yet, it becomes the pickup (named by the backend). */
+    fun locate() {
+        viewModelScope.launch {
+            val here = location.current() ?: return@launch
+            _position.value = here
+            if (rides.draft.value.pickup == null) {
+                places.reverse(here)?.let { rides.setPickup(it.copy(lat = here.lat, lng = here.lng)) }
+            }
+        }
+    }
 
     fun load() {
         viewModelScope.launch { rides.loadActive() }
@@ -99,15 +130,20 @@ class PassengerHomeViewModel(private val rides: RideRepository, private val plac
  * "Where to?", the destination box, Car / Keke / Motorcycle / Delivery, Go & Come / Schedule / Aika Errand, the
  * Travel banner and recent places. A ride that's still going shows above "Where to?".
  *
- * Still to build: the live map, and Delivery, Schedule, Aika Errand, Language and dark mode (they say so).
+ * The map is Google's, centred on the passenger (location asked once, unless switched off in Profile); their position
+ * becomes the pickup when none is chosen. Still to build: Delivery, Schedule, Aika Errand, Language and dark mode.
  */
 @Composable
 fun PassengerHome(navController: NavController, user: User, viewModel: PassengerHomeViewModel = koinViewModel()) {
-    val open = remember { RideHours.isOpenNow() }
     val soon: (String) -> Unit = { AppToast.showMessage("$it is coming soon.") }
     val active by viewModel.active.collectAsStateWithLifecycle()
     val recent by viewModel.recent.collectAsStateWithLifecycle()
+    val position by viewModel.position.collectAsStateWithLifecycle()
+    val locationPermission = rememberLocationPermission()
     LaunchedEffect(Unit) { viewModel.load() }
+    LaunchedEffect(Unit) {
+        if (viewModel.wantsLocation && locationPermission.request()) viewModel.locate()
+    }
     val book: (Vehicle?, Boolean) -> Unit = { vehicle, goAndCome ->
         viewModel.startDraft(vehicle, goAndCome)
         navController.navigate(PlacesScreenDestination)
@@ -123,7 +159,10 @@ fun PassengerHome(navController: NavController, user: User, viewModel: Passenger
         // The map runs under the status bar; design coordinates start below it
         Column {
             Box(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(MapFill))
-            MapPlaceholder(Modifier.fillMaxWidth().height(330.dp), scene = MapScene.Home)
+            TinMap(
+                MapContent(center = position, showMyLocation = position != null),
+                Modifier.fillMaxWidth().height(330.dp),
+            ) { MapPlaceholder(Modifier.fillMaxWidth().height(330.dp), scene = MapScene.Home) }
         }
 
         Column(Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState())) {
@@ -158,7 +197,7 @@ fun PassengerHome(navController: NavController, user: User, viewModel: Passenger
                     }
                     }
                 }
-                HoursPill(open, Modifier.padding(top = 82.dp))
+                HoursPill(Modifier.padding(top = 82.dp))
             }
 
             // The sheet (design: from y 296, r28, shadow upwards); children at their design offsets from its top

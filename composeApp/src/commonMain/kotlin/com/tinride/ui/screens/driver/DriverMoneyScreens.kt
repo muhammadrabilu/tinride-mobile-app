@@ -1,5 +1,6 @@
 package com.tinride.ui.screens.driver
 
+import com.tinride.data.repositories.DriverRepository
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -103,7 +104,12 @@ import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 
 @KoinViewModel
-class DriverWorkViewModel(private val work: DriverWorkRepository) : ViewModel() {
+class DriverWorkViewModel(private val work: DriverWorkRepository, private val driver: DriverRepository) : ViewModel() {
+    /** On the trip screen: the driver's position keeps the passenger's map and ETA live. */
+    fun reportLocation() {
+        viewModelScope.launch { driver.reportLocation() }
+    }
+
     val trips = work.trips
     val earnings = work.earnings
     val commission = work.commission

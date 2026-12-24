@@ -1,5 +1,7 @@
 package com.tinride.ui.screens.errand
 
+import com.tinride.ui.screens.component.MapContent
+import com.tinride.ui.screens.component.TinMap
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -100,10 +102,13 @@ fun ErrandTrackScreen(navController: NavController, id: String, viewModel: Erran
 
     Box(Modifier.fillMaxSize().background(White)) {
         val inset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-        MapPlaceholder(
-            Modifier.fillMaxWidth().height(inset + 300.dp), MapScene.Errand,
-            progress = errand?.progress ?: progressOf(errand?.status), topInset = inset,
-        )
+        // Errands don't carry positions yet: the map shows the area and where you are
+        TinMap(MapContent(showMyLocation = true), Modifier.fillMaxWidth().height(inset + 300.dp), topInset = inset) {
+            MapPlaceholder(
+                Modifier.fillMaxWidth().height(inset + 300.dp), MapScene.Errand,
+                progress = errand?.progress ?: progressOf(errand?.status), topInset = inset,
+            )
+        }
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
             Box(Modifier.fillMaxWidth().statusBarsPadding().height(274.dp)) {
                 BackButton({ back() }, on = BackButtonOn.White, modifier = Modifier.at(20.dp, 22.dp))

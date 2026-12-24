@@ -126,6 +126,49 @@ class RideRepository(@HttpClientAuth private val httpClient: HttpClient) {
         }
     }
 
+    // Try again after "no drivers" (Live Trip): the same trip, at today's price. Separate from Book's estimate and
+    // booking, so Book (still in the back stack) doesn't react to them.
+
+    /** The fare now for the same trip and vehicle as [ride]. */
+    suspend fun quoteFor(ride: Ride): UIResponse<Long> {
+        val pickup = ride.pickup ?: return UIResponse.Error("Choose your trip again from Home.")
+        val dropoff = ride.dropoff ?: return UIResponse.Error("Choose your trip again from Home.")
+        return try {
+            val response = httpClient.post("/rides/estimate") { setBody(EstimateRequest(pickup, dropoff, ride.goAndCome)) }
+            val option = if (response.status.isSuccess()) {
+                response.netWorkResponse<RideEstimate>().data?.options?.firstOrNull { it.vehicle.equals(ride.vehicle, ignoreCase = true) }
+            } else null
+            when {
+                option != null -> UIResponse.Success(option.fare)
+                response.status.isSuccess() -> UIResponse.Error("This vehicle isn't available on this route right now.")
+                else -> UIResponse.Error(response.errorMessageOr("Couldn't get a price for this trip."))
+            }
+        } catch (e: Exception) {
+            UIResponse.Error(networkErrorMessage(e, action = "get a price"))
+        }
+    }
+
+    /** Books [ride]'s trip again at [fare] (from [quoteFor]); the new ride, searching for a driver. */
+    suspend fun rebook(ride: Ride, fare: Long): UIResponse<Ride> {
+        val pickup = ride.pickup ?: return UIResponse.Error("Choose your trip again from Home.")
+        val dropoff = ride.dropoff ?: return UIResponse.Error("Choose your trip again from Home.")
+        return try {
+            val response = httpClient.post("/rides") {
+                setBody(BookRequest(pickup, dropoff, ride.vehicle ?: "CAR", ride.goAndCome, fare))
+            }
+            val booked = if (response.status.isSuccess()) response.netWorkResponse<Ride>().data else null
+            if (booked != null && booked.id.isNotEmpty()) {
+                _active.value = booked
+                _ride.value = UIResponse.Success(booked)
+                UIResponse.Success(booked)
+            } else {
+                UIResponse.Error(response.errorMessageOr("Couldn't book the ride. Please try again."))
+            }
+        } catch (e: Exception) {
+            UIResponse.Error(networkErrorMessage(e, action = "book the ride"))
+        }
+    }
+
     /** Clears a finished booking so coming back to Book doesn't jump to the trip again. */
     private val _schedule = MutableStateFlow<UIResponse<ScheduledRide>>(UIResponse.Loading(false))
     val schedule: StateFlow<UIResponse<ScheduledRide>> = _schedule.asStateFlow()

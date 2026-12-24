@@ -1,5 +1,8 @@
 package com.tinride.core.di
 
+import com.tinride.core.location.IosLocationSource
+import com.tinride.core.location.LocationSource
+
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import com.tinride.core.util.AppVault
@@ -36,6 +39,9 @@ actual class NativeModule {
         val path = requireNotNull(documents?.path) { "No Documents folder" } + "/tinride.db"
         return Room.databaseBuilder<AppDatabase>(name = path)
     }
+
+    @Single
+    actual fun provideLocationSource(contextWrapper: ContextWrapper): LocationSource = IosLocationSource()
 }
 
 actual class ContextWrapper

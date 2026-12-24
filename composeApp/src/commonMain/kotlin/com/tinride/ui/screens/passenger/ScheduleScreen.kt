@@ -46,7 +46,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.NavController
 import com.tinride.core.util.AppToast
-import com.tinride.core.util.RideHours
 import com.tinride.core.util.now
 import com.tinride.data.repositories.RideRepository
 import com.tinride.shared.core.util.UIResponse
@@ -69,7 +68,6 @@ import com.tinride.ui.screens.booking.RouteMarkers
 import com.tinride.ui.screens.home.HomeScreenDestination
 import kotlinx.coroutines.launch
 import kotlinx.datetime.DatePeriod
-import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
@@ -81,6 +79,8 @@ import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.Serializable
 import org.koin.android.annotation.KoinViewModel
 import org.koin.compose.viewmodel.koinViewModel
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 
@@ -101,14 +101,15 @@ class ScheduleViewModel(private val rides: RideRepository) : ViewModel() {
 
 /**
  * Design 22 Schedule: date and time, the route, Car / Keke / Motorcycle, Once / Weekdays, Go & Come, the hours note,
- * a summary, Confirm schedule (POST /rides/scheduled). Only weekdays between 10:00 AM and 3:30 PM can be picked.
+ * a summary, Confirm schedule (POST /rides/scheduled). Rides run 24/7: any day and time at least 30 minutes ahead.
+ * The design's hours note now says that.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalTime::class)
 @Composable
 fun ScheduleScreen(navController: NavController, viewModel: ScheduleViewModel = koinViewModel()) {
     val draft by viewModel.draft.collectAsStateWithLifecycle()
     val state by viewModel.schedule.collectAsStateWithLifecycle()
-    var date by rememberSaveable { mutableStateOf(nextWeekday().toString()) }
+    var date by rememberSaveable { mutableStateOf(now().date.plus(DatePeriod(days = 1)).toString()) }
     var minutes by rememberSaveable { mutableIntStateOf(10 * 60) }
     var vehicle by rememberSaveable { mutableStateOf(draft.vehicle ?: Vehicle.CAR) }
     var weekdays by rememberSaveable { mutableStateOf(false) }
@@ -116,7 +117,9 @@ fun ScheduleScreen(navController: NavController, viewModel: ScheduleViewModel = 
     var pickDate by remember { mutableStateOf(false) }
     var pickTime by remember { mutableStateOf(false) }
     val day = LocalDate.parse(date)
-    val withinHours = minutes in (10 * 60) until (15 * 60 + 30)
+    val pickupAt = LocalDateTime(day, LocalTime(minutes / 60, minutes % 60)).toInstant(TimeZone.currentSystemDefault())
+    // Far enough ahead for a driver to be found
+    val farEnoughAhead = pickupAt > Clock.System.now() + 30.minutes
 
     LaunchedEffect(state) {
         when (val s = state) {
@@ -142,7 +145,7 @@ fun ScheduleScreen(navController: NavController, viewModel: ScheduleViewModel = 
                 Text("Date", style = ds(12f, 700), color = MutedStrong, modifier = Modifier.baselineAt(baseline = 30.dp))
                 Text("Time", style = ds(12f, 700), color = MutedStrong, modifier = Modifier.baselineAt(x = 176.dp, baseline = 30.dp))
                 PickerBox(formatDate(day), TinIcons.Calendar, Modifier.padding(top = 39.dp)) { pickDate = true }
-                PickerBox(formatTime(minutes), TinIcons.Clock, Modifier.padding(start = 176.dp, top = 39.dp), error = !withinHours) { pickTime = true }
+                PickerBox(formatTime(minutes), TinIcons.Clock, Modifier.padding(start = 176.dp, top = 39.dp), error = !farEnoughAhead) { pickTime = true }
 
                 // Route
                 Box(Modifier.padding(top = 109.dp).fillMaxWidth().height(72.dp).clip(RoundedCornerShape(16.dp)).background(CardFill)) {
@@ -181,7 +184,8 @@ fun ScheduleScreen(navController: NavController, viewModel: ScheduleViewModel = 
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(TinIcons.ClockSmall, contentDescription = null, tint = Ink, modifier = Modifier.size(14.dp))
-                    Text("Rides run Mon–Fri, 10:00 AM – 3:30 PM only", style = ds(12f, 800), color = if (withinHours) Ink else Danger)
+                    Text(if (farEnoughAhead) "Any day, any time, at least 30 min ahead" else "Pick a time at least 30 minutes from now",
+                        style = ds(12f, 800), color = if (farEnoughAhead) Ink else Danger)
                 }
                 Text(
                     "${vehicle.label} · ${shortDay(day)} · ${formatTime(minutes)} · ${if (weekdays) "Weekdays" else "Once"}",
@@ -197,12 +201,11 @@ fun ScheduleScreen(navController: NavController, viewModel: ScheduleViewModel = 
             height = 60.dp,
             radius = 18.dp,
             textStyle = ds(16f, 800),
-            enabled = withinHours && draft.complete,
+            enabled = farEnoughAhead && draft.complete,
             loading = (state as? UIResponse.Loading)?.isLoading == true,
             modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = designBottom(28.dp)).fillMaxWidth(),
         ) {
-            val at = LocalDateTime(day, LocalTime(minutes / 60, minutes % 60)).toInstant(TimeZone.currentSystemDefault()).toEpochMilliseconds()
-            viewModel.schedule(vehicle, at, weekdays, goAndCome)
+            viewModel.schedule(vehicle, pickupAt.toEpochMilliseconds(), weekdays, goAndCome)
         }
     }
 
@@ -212,7 +215,7 @@ fun ScheduleScreen(navController: NavController, viewModel: ScheduleViewModel = 
             selectableDates = object : SelectableDates {
                 override fun isSelectableDate(utcTimeMillis: Long): Boolean {
                     val d = Instant.fromEpochMilliseconds(utcTimeMillis).toLocalDateTime(TimeZone.UTC).date
-                    return d >= now().date && d.dayOfWeek != DayOfWeek.SATURDAY && d.dayOfWeek != DayOfWeek.SUNDAY
+                    return d >= now().date
                 }
             },
         )
@@ -260,13 +263,6 @@ private fun Choice(text: String, selected: Boolean, modifier: Modifier, onClick:
             .then(if (selected) Modifier.border(2.dp, Ink, shape) else Modifier).clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) { Text(text, style = ds(13f, 800)) }
-}
-
-/** The next weekday from today (tomorrow at the earliest). */
-private fun nextWeekday(): LocalDate {
-    var d = now().date.plus(DatePeriod(days = 1))
-    while (d.dayOfWeek == DayOfWeek.SATURDAY || d.dayOfWeek == DayOfWeek.SUNDAY) d = d.plus(DatePeriod(days = 1))
-    return d
 }
 
 /** 2026-11-16 → "11/16/2026", as on the design. */

@@ -1,5 +1,7 @@
 package com.tinride.ui.screens.trip
 
+import com.tinride.ui.screens.component.routeContent
+import com.tinride.ui.screens.component.TinMap
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -100,8 +102,27 @@ private const val POLL_MS = 5_000L
 fun TripScreen(navController: NavController, rideId: String, viewModel: TripViewModel = koinViewModel()) {
     val state by viewModel.ride.collectAsStateWithLifecycle()
     val cancel by viewModel.cancel.collectAsStateWithLifecycle()
+    val retryQuote by viewModel.retryQuote.collectAsStateWithLifecycle()
+    val retry by viewModel.retry.collectAsStateWithLifecycle()
     var confirmCancel by remember { mutableStateOf(false) }
     val ride = (state as? UIResponse.Success)?.data?.takeIf { it.id == rideId }
+    // No driver could take it: get today's price for the same trip, for Try again
+    val noDriver = ride?.rideStatus == RideStatus.CANCELLED && ride.noDriverFound
+    LaunchedEffect(noDriver) { if (noDriver && ride != null) viewModel.quoteAgain(ride) }
+    LaunchedEffect(retry) {
+        when (val r = retry) {
+            is UIResponse.Success -> {
+                viewModel.resetRetry()
+                // The new ride replaces this one, so Back still goes Home
+                r.data?.let { booked -> navController.navigate(TripScreenDestination(booked.id)) { popUpTo<TripScreenDestination> { inclusive = true } } }
+            }
+            is UIResponse.Error -> {
+                AppToast.showMessage(r.error, isError = true)
+                viewModel.resetRetry()
+            }
+            else -> Unit
+        }
+    }
     val goHome = {
         if (!navController.popBackStack(HomeScreenDestination, inclusive = false)) navController.navigate(HomeScreenDestination)
     }
@@ -134,6 +155,10 @@ fun TripScreen(navController: NavController, rideId: String, viewModel: TripView
             onChat = { navController.navigate(RideChatScreenDestination(rideId)) },
             onCancel = { confirmCancel = true },
             onDone = goHome,
+            retryQuote = retryQuote.takeIf { noDriver },
+            retrying = (retry as? UIResponse.Loading)?.isLoading == true,
+            onRetry = { fare -> viewModel.tryAgain(ride, fare) },
+            onRequote = { viewModel.quoteAgain(ride) },
         )
         // The poll loop keeps trying in the background
         state is UIResponse.Error -> TripProblem((state as UIResponse.Error).error, onBack = goHome)
@@ -175,13 +200,21 @@ fun TripContent(
     onChat: () -> Unit = {},
     onCancel: () -> Unit,
     onDone: () -> Unit,
+    /** Set when no driver could take the ride: today's price for booking the same trip again. */
+    retryQuote: UIResponse<Long>? = null,
+    retrying: Boolean = false,
+    onRetry: (Long) -> Unit = {},
+    onRequote: () -> Unit = {},
 ) {
     val status = ride.rideStatus
     val uriHandler = LocalUriHandler.current
     val sheet = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
 
     Box(Modifier.fillMaxSize().background(White)) {
-        MapPlaceholder(Modifier.fillMaxWidth().statusBarsPadding().height(400.dp), scene = MapScene.Approach)
+        TinMap(routeContent(ride?.pickup, ride?.dropoff, ride?.route, car = ride?.driverLocation, showMyLocation = true),
+            Modifier.fillMaxWidth().statusBarsPadding().height(400.dp)) {
+            MapPlaceholder(Modifier.fillMaxWidth().statusBarsPadding().height(400.dp), scene = MapScene.Approach)
+        }
         Row(
             Modifier.fillMaxWidth().statusBarsPadding().padding(start = 24.dp, end = 24.dp, top = 28.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -236,7 +269,24 @@ fun TripContent(
             if (status != RideStatus.CANCELLED) FareSoFar(ride)
 
             if (status == RideStatus.ARRIVED && !ride.driverVerified) ScanButton(onScan)
-            if (status == RideStatus.COMPLETED || status == RideStatus.CANCELLED) AppButton("Back to Home", onClick = onDone)
+            if (retryQuote != null) {
+                // Book the same pickup, drop-off and vehicle again, without choosing them on Home
+                when (retryQuote) {
+                    is UIResponse.Success -> AppButton(
+                        text = retryQuote.data?.let { "Try again · ${naira(it)}" } ?: "Try again",
+                        loading = retrying,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) { retryQuote.data?.let(onRetry) }
+                    is UIResponse.Error -> {
+                        Text(retryQuote.error, style = MaterialTheme.typography.bodySmall, color = Danger)
+                        AppButton("Try again", modifier = Modifier.fillMaxWidth(), onClick = onRequote)
+                    }
+                    else -> AppButton("Try again", loading = true, modifier = Modifier.fillMaxWidth()) {}
+                }
+                AppButton("Back to Home", style = ButtonStyle.Outline, modifier = Modifier.fillMaxWidth(), onClick = onDone)
+            } else if (status == RideStatus.COMPLETED || status == RideStatus.CANCELLED) {
+                AppButton("Back to Home", onClick = onDone)
+            }
             if (status.canCancel) CancelButton(cancelling, onCancel)
         }
     }
@@ -444,7 +494,7 @@ private fun Completed(ride: Ride) {
 
 @Composable
 private fun Cancelled(ride: Ride) {
-    Text("This ride was cancelled", style = MaterialTheme.typography.headlineSmall)
+    Text(if (ride.noDriverFound) "No driver found" else "This ride was cancelled", style = MaterialTheme.typography.headlineSmall)
     ride.cancelReason?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Muted) }
     RouteRows(ride)
 }

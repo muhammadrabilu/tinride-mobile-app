@@ -1,5 +1,7 @@
 package com.tinride.ui.screens.booking
 
+import com.tinride.ui.screens.component.routeContent
+import com.tinride.ui.screens.component.TinMap
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -48,7 +50,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.tinride.core.util.AppToast
-import com.tinride.core.util.RideHours
 import com.tinride.core.util.naira
 import com.tinride.data.repositories.RouteDraft
 import com.tinride.shared.core.util.UIResponse
@@ -93,7 +94,6 @@ fun BookScreen(navController: NavController, viewModel: BookViewModel = koinView
     val booking by viewModel.booking.collectAsStateWithLifecycle()
     var mode by rememberSaveable { mutableStateOf(if (draft.goAndCome) BookMode.GoAndCome else BookMode.Now) }
     var chosen by rememberSaveable { mutableStateOf(draft.vehicle ?: Vehicle.CAR) }
-    val open = remember { RideHours.isOpenNow() }
 
     LaunchedEffect(mode, draft.pickup, draft.dropoff) {
         if (draft.complete) viewModel.estimate(goAndCome = mode == BookMode.GoAndCome)
@@ -111,7 +111,6 @@ fun BookScreen(navController: NavController, viewModel: BookViewModel = koinView
         estimate = estimate,
         mode = mode,
         chosen = chosen,
-        open = open,
         booking = (booking as? UIResponse.Loading)?.isLoading == true,
         bookingError = (booking as? UIResponse.Error)?.error,
         onBack = { navController.popBackStack() },
@@ -132,7 +131,6 @@ fun BookContent(
     estimate: UIResponse<RideEstimate>,
     mode: BookMode,
     chosen: Vehicle,
-    open: Boolean,
     booking: Boolean,
     bookingError: String?,
     onBack: () -> Unit,
@@ -148,14 +146,16 @@ fun BookContent(
 
     Column(Modifier.fillMaxSize().background(White)) {
         Box(Modifier.fillMaxWidth().weight(1f)) {
-            MapPlaceholder(Modifier.fillMaxWidth().statusBarsPadding().height(190.dp), scene = MapScene.Route)
+            TinMap(routeContent(draft.pickup, draft.dropoff, quote?.route), Modifier.fillMaxWidth().statusBarsPadding().height(190.dp)) {
+                MapPlaceholder(Modifier.fillMaxWidth().statusBarsPadding().height(190.dp), scene = MapScene.Route)
+            }
             Row(
                 Modifier.statusBarsPadding().padding(start = 24.dp, top = 28.dp, end = 24.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 MapBackButton(onBack)
-                HoursPill(open)
+                HoursPill()
             }
 
             // The sheet: starts 160 down, r28, soft shadow upwards
@@ -211,9 +211,6 @@ fun BookContent(
                     Badge("High demand · fares are higher right now", BadgeKind.Warning)
                 }
                 bookingError?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Danger) }
-                if (!open) {
-                    Text("Rides run ${RideHours.LABEL}. You can book when we're open.", style = MaterialTheme.typography.bodySmall, color = MutedStrong)
-                }
             }
         }
 
@@ -229,7 +226,7 @@ fun BookContent(
             }
             AppButton(
                 text = option?.let { "Book ${chosen.label} · ${naira(it.fare)}" } ?: "Book ${chosen.label}",
-                enabled = option != null && open,
+                enabled = option != null,
                 loading = booking,
                 height = 56.dp,
                 radius = 18.dp,
@@ -239,9 +236,12 @@ fun BookContent(
     }
 }
 
-/** The dark "Open Mon–Fri · 10:00 AM – 3:30 PM" pill over the map (30 tall, 11 px ExtraBold yellow). */
+/**
+ * The dark pill over the map (30 tall, 11 px ExtraBold yellow). The design printed ride hours here; Tin Ride runs
+ * around the clock, so it says so.
+ */
 @Composable
-fun HoursPill(open: Boolean, modifier: Modifier = Modifier) {
+fun HoursPill(modifier: Modifier = Modifier) {
     Row(
         modifier
             .shadow(10.dp, CircleShape, ambientColor = Ink.copy(alpha = 0.2f), spotColor = Ink.copy(alpha = 0.2f))
@@ -254,7 +254,7 @@ fun HoursPill(open: Boolean, modifier: Modifier = Modifier) {
     ) {
         Icon(TinIcons.ClockSmall, contentDescription = null, tint = Yellow, modifier = Modifier.size(14.dp))
         Text(
-            (if (open) "Open " else "Closed · ") + RideHours.LABEL,
+            "Open · 24 hours, every day",
             style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
             color = Yellow,
             maxLines = 1,

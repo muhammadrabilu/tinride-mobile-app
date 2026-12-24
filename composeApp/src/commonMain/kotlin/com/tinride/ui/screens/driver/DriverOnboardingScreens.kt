@@ -71,7 +71,6 @@ import com.tinride.core.util.LightStatusBarIcons
 import com.tinride.data.repositories.AuthRepository
 import com.tinride.data.repositories.DriverWorkRepository
 import com.tinride.shared.core.util.UIResponse
-import com.tinride.shared.data.local.model.DriverKyc
 import com.tinride.shared.data.local.model.DriverOnboarding
 import com.tinride.shared.data.local.model.DriverSignup
 import com.tinride.shared.data.local.model.Vehicle
@@ -114,7 +113,6 @@ class DriverOnboardingViewModel(private val work: DriverWorkRepository, private 
     val busy = work.busy
     val register = auth.sendCode
     fun load() { viewModelScope.launch { work.loadOnboarding() } }
-    suspend fun submitKyc(kyc: DriverKyc) = work.submitKyc(kyc)
     fun register(signup: DriverSignup) { viewModelScope.launch { auth.register(signup) } }
     fun resetRegister() = auth.resetSendCode()
 }
@@ -265,130 +263,20 @@ private fun Field(
 
 private fun usDate(iso: String): String = LocalDate.parse(iso).let { "${(it.month.ordinal + 1).toString().padStart(2, '0')}/${it.day.toString().padStart(2, '0')}/${it.year}" }
 
-// ── 32 Verify your identity ─────────────────────────────────────────────────────────────────────────────────────
-
-@Serializable
-object DriverKycScreenDestination
-
-private val RELATIONSHIPS = listOf("Spouse", "Parent", "Brother", "Sister", "Child", "Friend", "Other")
-
-/** Design 32 Verify your identity: NIN, next of kin (name, relationship, phone), home address, vehicle; Save & continue. */
-@Composable
-fun DriverKycScreen(navController: NavController, viewModel: DriverOnboardingViewModel = koinViewModel()) {
-    var nin by rememberSaveable { mutableStateOf("") }
-    var kin by rememberSaveable { mutableStateOf("") }
-    var relationship by rememberSaveable { mutableStateOf("Spouse") }
-    var kinPhone by rememberSaveable { mutableStateOf("") }
-    var address by rememberSaveable { mutableStateOf("") }
-    var vehicle by rememberSaveable { mutableStateOf(Vehicle.KEKE) }
-    var relMenu by remember { mutableStateOf(false) }
-    val busy by viewModel.busy.collectAsStateWithLifecycle()
-    val scope = rememberCoroutineScope()
-    val ninDigits = nin.filter(Char::isDigit)
-
-    Column(Modifier.fillMaxSize().background(White).imePadding()) {
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-            HeroHeader(
-                eyebrow = "Driver verification", title = "Verify your identity", subtitle = "Step 2 of 4 · NIN and next of kin",
-                onBack = { navController.popBackStack() }, titleBaseline = 115.dp, subtitleBaseline = 139.8.dp,
-            ) {
-                Row(Modifier.at(y = 156.8.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    (1..4).forEach { Box(Modifier.weight(1f).height(6.dp).clip(CircleShape).background(if (it <= 2) Ink else Ink.copy(alpha = 0.18f))) }
-                }
-            }
-            Column(Modifier.padding(horizontal = 24.dp)) {
-                SmallLabel("National Identification Number (NIN)", 40.dp)
-                Field(
-                    groupNin(ninDigits), { nin = it.filter(Char::isDigit).take(11) }, "11 digits", height = 56.dp,
-                    style = ds(18f, 800, 2f), border = true, type = KeyboardType.Number, startPad = 16.dp,
-                )
-                Text("NEXT OF KIN", style = ds(12f, 800, 0.5f), color = MutedStrong, modifier = Modifier.paddingFromBaseline(top = 30.dp))
-                SmallLabel("Full name", 27.dp)
-                Field(kin, { kin = it.take(60) }, "Their full name", height = 52.dp, style = ds(15f, 600), caps = KeyboardCapitalization.Words)
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Column(Modifier.weight(1f)) {
-                        SmallLabel("Relationship", 24.dp)
-                        Box {
-                            Row(
-                                Modifier.fillMaxWidth().height(50.dp).clip(RoundedCornerShape(14.dp)).background(CardFill).clickable { relMenu = true }
-                                    .padding(start = 11.dp, end = 12.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Text(relationship, style = ds(14f, 700), modifier = Modifier.weight(1f))
-                                Icon(TinIcons.ChevronRight, null, tint = Ink, modifier = Modifier.size(14.dp).rotate(90f))
-                            }
-                            DropdownMenu(relMenu, { relMenu = false }, containerColor = White) {
-                                RELATIONSHIPS.forEach { r -> DropdownMenuItem(text = { Text(r, style = ds(13f, 700)) }, onClick = { relationship = r; relMenu = false }) }
-                            }
-                        }
-                    }
-                    Column(Modifier.weight(1f)) {
-                        SmallLabel("Phone", 24.dp)
-                        Field(kinPhone, { kinPhone = it.filter { c -> c.isDigit() || c == ' ' }.take(13) }, "803 123 4567", height = 52.dp,
-                            style = ds(14f, 600), type = KeyboardType.Phone, startPad = 13.dp)
-                    }
-                }
-                SmallLabel("Home address", 24.dp)
-                Field(address, { address = it.take(120) }, "House number, street, area", height = 52.dp, style = ds(15f, 600), caps = KeyboardCapitalization.Words)
-                Text("I DRIVE A (CHOOSE ONE)", style = ds(12f, 800, 0.5f), color = MutedStrong, modifier = Modifier.paddingFromBaseline(top = 30.dp, bottom = 11.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    listOf(Vehicle.CAR to "Car", Vehicle.KEKE to "Keke Napep", Vehicle.MOTORCYCLE to "Motorcycle").forEach { (v, label) ->
-                        val on = v == vehicle
-                        val shape = RoundedCornerShape(16.dp)
-                        Box(
-                            Modifier.weight(1f).height(78.dp).clip(shape).background(if (on) Yellow else CardFill).then(if (on) Modifier.border(2.dp, Ink, shape) else Modifier)
-                                .clickable { vehicle = v },
-                            contentAlignment = Alignment.TopCenter,
-                        ) {
-                            VehicleImage(v, Modifier.padding(top = 14.dp).size(54.dp, 32.dp), dark = false)
-                            Text(label, style = ds(12f, 800), modifier = Modifier.paddingFromBaseline(top = 62.dp))
-                        }
-                    }
-                }
-                Spacer(Modifier.height(16.dp))
-            }
-        }
-        Text("Your NIN is checked once and stored securely.", style = ds(12f, 600), color = MutedStrong, textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth().paddingFromBaseline(top = 8.dp))
-        AppButton(
-            "Save & continue", style = ButtonStyle.Dark, outline = Yellow, height = 60.dp, radius = 18.dp, textStyle = ds(16f, 800), loading = busy,
-            modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 9.dp, bottom = designBottom(28.dp)).fillMaxWidth(),
-        ) {
-            val problem = when {
-                ninDigits.length != 11 -> "Your NIN has 11 digits."
-                kin.isBlank() -> "Add your next of kin's name."
-                kinPhone.count(Char::isDigit) < 10 -> "Add your next of kin's phone number."
-                address.isBlank() -> "Add your home address."
-                else -> null
-            }
-            if (problem != null) AppToast.showMessage(problem)
-            else scope.launch {
-                viewModel.submitKyc(DriverKyc(ninDigits, kin.trim(), relationship, kinPhone.filter(Char::isDigit), address.trim(), vehicle.name))
-                    ?.let { AppToast.showMessage(it, isError = true) }
-                    ?: run { AppToast.showMessage("Saved. Next, visit the Tin Ride office."); navController.popBackStack() }
-            }
-        }
-    }
-}
-
-@Composable
-private fun SmallLabel(text: String, top: Dp) {
-    Text(text, style = ds(12f, 700), color = MutedStrong, modifier = Modifier.paddingFromBaseline(top = top, bottom = 9.dp))
-}
-
-/** "12345678901" → "1234 5678 901" */
-private fun groupNin(d: String) = listOf(d.take(4), d.drop(4).take(4), d.drop(8)).filter { it.isNotEmpty() }.joinToString(" ")
-
 // ── 34 Registration progress ────────────────────────────────────────────────────────────────────────────────────
 
 @Serializable
 object DriverProgressScreenDestination
 
+/**
+ * Identity checks (NIN, next of kin, licence) are done in person at the office, not in the app, so the design's
+ * "NIN and next of kin" step is the office visit; the server sends step 2 until Tin HQ approves.
+ */
 private val STEPS = listOf(
     "Apply in the app" to "Done",
-    "NIN and next of kin" to "Add your NIN, next of kin and vehicle",
-    "Register at the Tin Ride office" to "",
-    "Document check" to "All documents valid and not expired",
+    "Visit the Tin Ride office" to "",
+    "Identity and document check" to "NIN, next of kin, licence: all valid, not expired",
+    "Vehicle check" to "Plate, papers and roadworthiness",
     "Training" to "FRSC road safety · First aid and emergency response",
     "Approved. Go online" to "Driver ID card issued",
 )
@@ -424,9 +312,7 @@ fun DriverProgressScreen(navController: NavController, viewModel: DriverOnboardi
         Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 18.dp)) {
             STEPS.forEachIndexed { i, (title, sub) ->
                 val n = i + 1
-                StepRow(n, title, sub, done = n < current || o?.approved == true, now = n == current && o?.approved != true, last = n == 6, o = o) {
-                    if (n == 2) navController.navigate(DriverKycScreenDestination)
-                }
+                StepRow(n, title, sub, done = n < current || o?.approved == true, now = n == current && o?.approved != true, last = n == 6, o = o)
             }
             o?.documents?.takeIf { it.isNotEmpty() }?.let { docs ->
                 Text("BRING THESE TO THE OFFICE", style = ds(12f, 800, 0.5f), color = MutedStrong, modifier = Modifier.paddingFromBaseline(top = 16.dp, bottom = 11.dp))
@@ -449,12 +335,9 @@ fun DriverProgressScreen(navController: NavController, viewModel: DriverOnboardi
                 Text("Final document list to be confirmed by Tin Ride.", style = ds(11f, 600), color = MutedStrong, modifier = Modifier.paddingFromBaseline(top = 19.dp))
             }
             Row(Modifier.padding(top = 40.dp, bottom = designBottom(24.dp)), horizontalArrangement = Arrangement.spacedBy(11.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (current == 2 && o?.approved != true) {
-                    AppButton("Verify identity", height = 54.dp, textStyle = ds(14f, 800), modifier = Modifier.weight(1f)) { navController.navigate(DriverKycScreenDestination) }
-                } else {
-                    AppButton("Get directions", style = ButtonStyle.Outline, height = 56.dp, radius = 15.dp, textStyle = ds(14f, 800), modifier = Modifier.weight(1f),
-                        enabled = o?.appointment != null) {
-                        o?.appointment?.let { uri.openUri("https://www.google.com/maps/search/?api=1&query=" + it.address.replace(" ", "+")) }
+                o?.appointment?.let { appointment ->
+                    AppButton("Get directions", style = ButtonStyle.Outline, height = 56.dp, radius = 15.dp, textStyle = ds(14f, 800), modifier = Modifier.weight(1f)) {
+                        uri.openUri("https://www.google.com/maps/search/?api=1&query=" + appointment.address.replace(" ", "+"))
                     }
                 }
                 AppButton("Preview driver app", height = 54.dp, textStyle = ds(14f, 800), modifier = Modifier.weight(1f)) { navController.popBackStack() }
@@ -465,20 +348,25 @@ fun DriverProgressScreen(navController: NavController, viewModel: DriverOnboardi
 
 private fun nextLine(current: Int, o: DriverOnboarding?) = when {
     o?.approved == true -> "You're approved. Go online on Home."
-    current == 2 -> "Next: add your NIN and next of kin."
-    current == 3 -> "Next: visit the Tin Ride office in person."
-    current == 4 -> "Next: Tin Ride checks your documents."
+    o?.status == "REJECTED" -> "Not approved" + (o.statusReason?.let { ": $it" } ?: ". Call Tin HQ.")
+    o?.status == "SUSPENDED" -> "Suspended" + (o.statusReason?.let { ": $it" } ?: ". Call Tin HQ.")
+    current == 2 -> "Next: visit the Tin Ride office in person."
+    current == 3 -> "Next: Tin Ride checks your identity and documents."
+    current == 4 -> "Next: Tin Ride checks your vehicle."
     current == 5 -> "Next: road safety and first-aid training."
     else -> "Next: your driver ID card."
 }
 
+/** The office visit: while it's the current step, its box says to come in person (and when, if booked). */
+private const val OFFICE_STEP = 2
+
 /** A step: circle (done yellow ✓, now ink with a yellow ring, later outlined) and the line down to the next. */
 @Composable
-private fun StepRow(n: Int, title: String, sub: String, done: Boolean, now: Boolean, last: Boolean, o: DriverOnboarding?, onClick: () -> Unit) {
+private fun StepRow(n: Int, title: String, sub: String, done: Boolean, now: Boolean, last: Boolean, o: DriverOnboarding?) {
     // The line down to the next step is drawn behind the row: intrinsic heights overestimate baseline paddings
     val lineColor = if (done) Yellow else Line
     Row(
-        Modifier.fillMaxWidth().clickable(enabled = now && n == 2, onClick = onClick).drawBehind {
+        Modifier.fillMaxWidth().drawBehind {
             if (!last) drawRect(lineColor, topLeft = Offset(14.dp.toPx(), 30.dp.toPx()), size = Size(2.dp.toPx(), size.height - 30.dp.toPx()))
         },
     ) {
@@ -497,11 +385,11 @@ private fun StepRow(n: Int, title: String, sub: String, done: Boolean, now: Bool
             Text(title, style = ds(14f, 800), color = if (done || now) Ink else MutedStrong, modifier = Modifier.baselineAt(baseline = 14.dp))
             val note = when {
                 done -> "Done"
-                now && n == 3 -> null
+                now && n == OFFICE_STEP -> null
                 else -> sub
             }
             note?.let { Text(it, style = ds(12f, 600, lineHeight = 16.8f), color = MutedStrong, modifier = Modifier.baselineAt(baseline = 29.dp).padding(bottom = 14.6.dp)) }
-            if (now && n == 3) {
+            if (now && n == OFFICE_STEP) {
                 val shape = RoundedCornerShape(18.dp)
                 Column(
                     Modifier.padding(top = 25.dp, bottom = 14.dp).fillMaxWidth().clip(shape).background(Yellow.copy(alpha = 0.16f)).border(2.dp, Yellow, shape)

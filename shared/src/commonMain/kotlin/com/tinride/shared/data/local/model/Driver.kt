@@ -145,6 +145,8 @@ data class DriverTrip(
     val instruction: NavInstruction? = null,
     /** 0..1 along the drawn route. */
     val progress: Float? = null,
+    /** The road route (encoded polyline), for the map. */
+    val route: String? = null,
 )
 
 @Serializable
@@ -157,6 +159,9 @@ data class NavInstruction(val distanceM: Int = 0, val text: String = "", /** LEF
 @Serializable
 data class DriverOnboarding(
     val approved: Boolean = false,
+    /** PENDING, APPROVED, REJECTED or SUSPENDED; with [statusReason], Tin HQ's reason for the last two. */
+    val status: String? = null,
+    val statusReason: String? = null,
     /** 1 Apply · 2 NIN and next of kin · 3 Office visit · 4 Document check · 5 Training · 6 Approved */
     val step: Int = 2,
     val appointment: OfficeAppointment? = null,
@@ -175,17 +180,6 @@ data class OfficeAppointment(
 data class DocumentToBring(val name: String = "", val note: String? = null)
 
 /** 32 Verify your identity. */
-@Serializable
-data class DriverKyc(
-    val nin: String,
-    val nextOfKinName: String,
-    val nextOfKinRelationship: String,
-    val nextOfKinPhone: String,
-    val homeAddress: String,
-    /** CAR, KEKE or MOTORCYCLE */
-    val vehicle: String,
-)
-
 /** 03 Driver sign up; the code then goes by [channel] as at login. */
 @Serializable
 data class DriverSignup(

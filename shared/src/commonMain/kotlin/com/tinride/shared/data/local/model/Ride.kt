@@ -39,6 +39,8 @@ data class RideEstimate(
     val durationMin: Int? = null,
     val highDemand: Boolean = false,
     val options: List<RideOption> = emptyList(),
+    /** The road route as Google's encoded polyline, drawn on the Book map. */
+    val route: String? = null,
 )
 
 @Serializable
@@ -103,6 +105,12 @@ data class Ride(
     /** Whether the passenger has scanned the driver's ID card for this ride. */
     val driverVerified: Boolean = false,
     val cancelReason: String? = null,
+    /** The road route (encoded polyline), for the map. */
+    val route: String? = null,
+    /** Where the driver is now, while they're on this ride. */
+    val driverLocation: LatLng? = null,
+    /** Cancelled because no driver could take it (not by anyone): Live Trip offers Try again. */
+    val noDriverFound: Boolean = false,
 ) {
     val rideStatus: RideStatus get() = RideStatus.from(status)
     val vehicleType: Vehicle? get() = Vehicle.from(vehicle)
@@ -130,3 +138,6 @@ data class DriverCheck(
     val valid: Boolean = false,
     val message: String? = null,
 )
+/** A position sent by the backend. */
+@Serializable
+data class LatLng(val lat: Double = 0.0, val lng: Double = 0.0)

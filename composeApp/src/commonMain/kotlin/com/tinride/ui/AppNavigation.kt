@@ -42,8 +42,6 @@ import com.tinride.ui.screens.park.ParkSignupScreen
 import com.tinride.ui.screens.park.ParkSignupScreenDestination
 import com.tinride.ui.screens.driver.DriverSignupScreen
 import com.tinride.ui.screens.driver.DriverSignupScreenDestination
-import com.tinride.ui.screens.driver.DriverKycScreen
-import com.tinride.ui.screens.driver.DriverKycScreenDestination
 import com.tinride.ui.screens.driver.DriverProgressScreen
 import com.tinride.ui.screens.driver.DriverProgressScreenDestination
 import com.tinride.ui.screens.driver.CommissionScreen
@@ -234,7 +232,6 @@ fun AppNavHost(navController: NavHostController, modifier: Modifier = Modifier) 
         composable<AdminDriversScreenDestination> { AdminDesktopOnlyScreen("Drivers", "Approve drivers, check documents and IDs") }
         composable<AdminAlertsScreenDestination> { AdminDesktopOnlyScreen("Alerts", "SOS, flagged commission and reports") }
         composable<AdminSupportScreenDestination> { AdminDesktopOnlyScreen("Support", "Complaints and chats with Tin HQ") }
-        composable<DriverKycScreenDestination> { DriverKycScreen(navController) }
         composable<DriverProgressScreenDestination> { DriverProgressScreen(navController) }
         composable<ChatScreenDestination> { DriverChatTab(navController) }
         composable<ParkDeparturesScreenDestination> { ParkDeparturesScreen(navController) }

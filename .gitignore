@@ -26,3 +26,6 @@ GoogleService-Info.plist
 
 # Signed release outputs (AAB/APK)
 composeApp/release/
+
+# iOS keys (Google Maps); see iosApp/Configuration/Config.xcconfig
+iosApp/Configuration/Secrets.xcconfig

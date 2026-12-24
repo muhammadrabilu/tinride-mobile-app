@@ -1,5 +1,6 @@
 package com.tinride.data.repositories
 
+import com.tinride.core.location.GeoPoint
 import com.tinride.core.di.HttpClientAuth
 import com.tinride.core.util.networkErrorMessage
 import com.tinride.shared.core.util.UIResponse
@@ -20,7 +21,7 @@ import org.koin.core.annotation.Single
  * Places for the route screen (spec 19): the passenger's saved and recent places, and search.
  *
  * API (docs/api/rides.md): GET /places/saved → [SavedPlace]; GET /places/recent → [Place];
- * GET /places/search?q= → [Place].
+ * GET /places/search?q= → [Place]; GET /places/reverse?lat=&lng= → the named [Place] at a position (Google).
  */
 @Single
 class PlacesRepository(@HttpClientAuth private val httpClient: HttpClient) {
@@ -53,6 +54,17 @@ class PlacesRepository(@HttpClientAuth private val httpClient: HttpClient) {
         }
         _results.value = UIResponse.Loading(true)
         _results.value = fetch("/places/search", "Couldn't search for places.") { parameter("q", q) }
+    }
+
+    /** The street or landmark at the phone's position, for the pickup; null when it can't be named. */
+    suspend fun reverse(point: GeoPoint): Place? = try {
+        val response = httpClient.get("/places/reverse") {
+            parameter("lat", point.lat)
+            parameter("lng", point.lng)
+        }
+        if (response.status.isSuccess()) response.netWorkResponse<Place>().data else null
+    } catch (e: Exception) {
+        null
     }
 
     private suspend inline fun <reified T> fetch(

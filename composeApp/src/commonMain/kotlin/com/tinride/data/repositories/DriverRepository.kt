@@ -1,5 +1,6 @@
 package com.tinride.data.repositories
 
+import com.tinride.core.location.LocationSource
 import com.tinride.core.di.HttpClientAuth
 import com.tinride.core.util.networkErrorMessage
 import com.tinride.shared.core.util.UIResponse
@@ -27,7 +28,10 @@ import org.koin.core.annotation.Single
 const val ACCEPTED = "Ride accepted. Head to the pickup."
 
 @Single
-class DriverRepository(@HttpClientAuth private val httpClient: HttpClient) {
+class DriverRepository(
+    @HttpClientAuth private val httpClient: HttpClient,
+    private val location: LocationSource,
+) {
 
     private val _summary = MutableStateFlow<DriverSummary?>(null)
     /** Null until loaded; the screen shows "—" for anything missing. */
@@ -46,6 +50,19 @@ class DriverRepository(@HttpClientAuth private val httpClient: HttpClient) {
             if (response.status.isSuccess()) _summary.value = response.netWorkResponse<DriverSummary>().data
         } catch (e: Exception) {
             println("DriverRepository: summary failed: ${e.message}")
+        }
+    }
+
+    /**
+     * Sends the driver's position (POST /driver/location) while online, for the passenger's map and nearest-driver
+     * dispatch. Quiet on failure: the next one, a few seconds later, will do.
+     */
+    suspend fun reportLocation() {
+        val point = location.current() ?: return
+        try {
+            httpClient.post("/driver/location") { setBody(mapOf("lat" to point.lat, "lng" to point.lng)) }
+        } catch (e: Exception) {
+            println("DriverRepository: location not sent: ${e.message}")
         }
     }
 

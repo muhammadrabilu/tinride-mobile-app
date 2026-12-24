@@ -39,6 +39,9 @@ kotlin {
             implementation(libs.androidx.activity.compose)
             implementation(libs.ktor.client.okhttp)
             implementation(libs.koin.android)
+            // Google maps and the phone's location (the iOS app uses Google's Maps SDK through Swift)
+            implementation(libs.maps.compose)
+            implementation(libs.play.services.location)
         }
 
         iosMain.dependencies {
@@ -91,6 +94,7 @@ kotlin {
             // Permissions and file pickers
             api(libs.moko.permissions)
             api(libs.moko.permissions.compose)
+            implementation(libs.moko.permissions.location)
             implementation(libs.filekit.dialogs.compose)
             implementation(libs.kotlinx.datetime)
         }
@@ -107,11 +111,22 @@ kotlin {
     }
 }
 
+// The Android maps key ("Maps SDK for Android", restricted to com.tinride and its signing certificate): MAPS_API_KEY
+// in local.properties, which isn't committed. Empty: the app shows its drawn map instead.
+val mapsApiKey: String = rootProject.file("local.properties").takeIf { it.exists() }
+    ?.readLines()?.firstOrNull { it.startsWith("MAPS_API_KEY=") }?.substringAfter("=")?.trim().orEmpty()
+
 android {
     namespace = "com.tinride"
     compileSdk = libs.versions.android.compileSdk.get().toInt()
 
+    buildFeatures {
+        buildConfig = true
+    }
+
     defaultConfig {
+        manifestPlaceholders["MAPS_API_KEY"] = mapsApiKey
+        buildConfigField("boolean", "MAPS_ENABLED", (mapsApiKey.isNotBlank()).toString())
         applicationId = "com.tinride"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()

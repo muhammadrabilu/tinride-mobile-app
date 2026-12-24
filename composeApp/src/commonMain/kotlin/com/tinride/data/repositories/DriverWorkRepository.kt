@@ -8,7 +8,6 @@ import com.tinride.shared.core.util.netWorkResponse
 import com.tinride.shared.data.local.model.DriverCommission
 import com.tinride.shared.data.local.model.DriverEarnings
 import com.tinride.shared.data.local.model.DriverIdCard
-import com.tinride.shared.data.local.model.DriverKyc
 import com.tinride.shared.data.local.model.DriverOnboarding
 import com.tinride.shared.data.local.model.DriverServices
 import com.tinride.shared.data.local.model.DriverTools
@@ -141,20 +140,6 @@ class DriverWorkRepository(@HttpClientAuth private val httpClient: HttpClient) {
     suspend fun loadOnboarding() {
         if (_onboarding.value !is UIResponse.Success) _onboarding.value = UIResponse.Loading(true)
         _onboarding.value = call("load your registration", "Couldn't load your registration.") { httpClient.get("/driver/onboarding") }
-    }
-
-    /** Sends NIN, next of kin, address and vehicle (32); returns the error to show, or null. */
-    suspend fun submitKyc(kyc: DriverKyc): String? {
-        _busy.value = true
-        val result: UIResponse<DriverOnboarding> = call("save your details", "Couldn't save your details.") {
-            httpClient.post("/driver/onboarding/kyc") { contentType(ContentType.Application.Json); setBody(kyc) }
-        }
-        _busy.value = false
-        return when (result) {
-            is UIResponse.Success -> { _onboarding.value = result; null }
-            is UIResponse.Error -> result.error
-            else -> null
-        }
     }
 
     suspend fun loadTrip() {

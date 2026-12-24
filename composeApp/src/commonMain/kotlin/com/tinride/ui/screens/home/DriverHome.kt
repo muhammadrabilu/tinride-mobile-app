@@ -1,5 +1,7 @@
 package com.tinride.ui.screens.home
 
+import androidx.compose.runtime.rememberCoroutineScope
+import com.tinride.ui.screens.component.rememberLocationPermission
 import com.tinride.ui.screens.driver.DriverProgressScreenDestination
 import com.tinride.data.repositories.DriverWorkRepository
 import com.tinride.shared.data.local.model.DriverTrip
@@ -54,7 +56,6 @@ import androidx.lifecycle.viewModelScope
 import androidx.navigation.NavController
 import com.tinride.core.util.AppToast
 import com.tinride.core.util.LightStatusBarIcons
-import com.tinride.core.util.RideHours
 import com.tinride.core.util.greeting
 import com.tinride.core.util.naira
 import com.tinride.data.repositories.ACCEPTED
@@ -90,7 +91,11 @@ class DriverHomeViewModel(private val driver: DriverRepository) : ViewModel() {
 
     suspend fun refresh() {
         driver.loadSummary()
-        if (driver.summary.value?.online == true) driver.loadNextRequest()
+        if (driver.summary.value?.online == true) {
+            // The position first, so the server can offer the nearest rides
+            driver.reportLocation()
+            driver.loadNextRequest()
+        }
     }
 
     fun setOnline(online: Boolean) {
@@ -127,6 +132,11 @@ fun DriverHome(navController: NavController, user: User, viewModel: DriverHomeVi
     val hello = remember { greeting() }
     val soon: (String) -> Unit = { AppToast.showMessage("$it is coming soon.") }
     val online = summary?.online == true
+    val locationPermission = rememberLocationPermission()
+    val scope = rememberCoroutineScope()
+    // Going online asks for location (offered the nearest rides; the passenger sees the car). Refused, the driver is
+    // still online, just not ranked by distance.
+    val goOnline: () -> Unit = { scope.launch { locationPermission.request(); viewModel.setOnline(true) } }
     LightStatusBarIcons()
 
     LaunchedEffect(online) {
@@ -162,7 +172,7 @@ fun DriverHome(navController: NavController, user: User, viewModel: DriverHomeVi
         Box(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(Ink))
         Box(Modifier.fillMaxWidth()) {
             Header(user, hello, summary, online, onAvatar = { navController.navigate(ProfileScreenDestination) },
-                onOnline = { viewModel.setOnline(!online) }, onIdCard = { navController.navigate(DriverIdScreenDestination) })
+                onOnline = { if (online) viewModel.setOnline(false) else goOnline() }, onIdCard = { navController.navigate(DriverIdScreenDestination) })
 
             Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 183.dp, bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 CommissionCard(summary) { navController.navigate(CommissionScreenDestination) }
@@ -174,7 +184,7 @@ fun DriverHome(navController: NavController, user: User, viewModel: DriverHomeVi
                 if (online && r != null) {
                     RequestCard(r, onSkip = { viewModel.skip(r.id) }, onAccept = { viewModel.accept(r.id) })
                 } else {
-                    IdleCard(online) { viewModel.setOnline(true) }
+                    IdleCard(online, goOnline)
                 }
                 DriverToolsCard { navController.navigate(DriverToolsScreenDestination) }
             }
@@ -211,14 +221,14 @@ private fun Header(
             modifier = Modifier.padding(start = 56.dp).paddingFromBaseline(top = 58.dp))
         OnlinePill(online, Modifier.align(Alignment.TopEnd).padding(top = 22.dp), onOnline)
 
-        // Hours outline and My ID card
+        // Hours outline (the design printed ride hours; rides run 24/7) and My ID card
         Row(
             Modifier.padding(top = 78.5.dp).height(31.dp).clip(CircleShape).border(1.dp, Yellow, CircleShape).padding(start = 12.5.dp, end = 15.6.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Icon(TinIcons.ClockSmall, contentDescription = null, tint = Yellow, modifier = Modifier.size(14.dp))
-            Text(RideHours.LABEL, style = small11, color = Yellow, maxLines = 1)
+            Text("Rides 24/7 · you choose when", style = small11, color = Yellow, maxLines = 1)
         }
         Box(
             Modifier.align(Alignment.TopEnd).padding(top = 79.dp).height(30.dp).clip(CircleShape).background(Yellow)
@@ -368,7 +378,7 @@ private fun IdleCard(online: Boolean, onGoOnline: () -> Unit) {
     Column(Modifier.fillMaxWidth().clip(shape).background(Ink).border(2.dp, Yellow, shape).padding(18.dp)) {
         Text(if (online) "RIDE REQUESTS" else "YOU'RE OFFLINE", style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 0.5.sp), color = Yellow)
         Text(
-            if (online) "Waiting for ride requests near you." else "Go online to get ride requests. Rides run ${RideHours.LABEL}.",
+            if (online) "Waiting for ride requests near you." else "Go online whenever you want to get ride requests.",
             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
             color = White,
             modifier = Modifier.padding(top = 12.dp),

@@ -25,6 +25,9 @@ moko = "0.20.1"
 easyqrscan = "0.7.2"
 qrose = "1.1.2"
 fileKit = "0.14.1"
+# Google maps (Android); 8.3.0 is the newest built for Kotlin 2.3
+mapsCompose = "8.3.0"
+playServicesLocation = "21.4.0"
 
 [libraries]
 kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }
@@ -69,6 +72,9 @@ qrose = { module = "io.github.alexzhirkevich:qrose", version.ref = "qrose" }
 easyqrscan = { module = "io.github.kalinjul.easyqrscan:scanner", version.ref = "easyqrscan" }
 moko-permissions = { module = "dev.icerock.moko:permissions", version.ref = "moko" }
 moko-permissions-compose = { module = "dev.icerock.moko:permissions-compose", version.ref = "moko" }
+moko-permissions-location = { module = "dev.icerock.moko:permissions-location", version.ref = "moko" }
+maps-compose = { module = "com.google.maps.android:maps-compose", version.ref = "mapsCompose" }
+play-services-location = { module = "com.google.android.gms:play-services-location", version.ref = "playServicesLocation" }
 filekit-dialogs-compose = { module = "io.github.vinceglb:filekit-dialogs-compose", version.ref = "fileKit" }
 
 [plugins]

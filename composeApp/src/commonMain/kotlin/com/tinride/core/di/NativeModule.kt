@@ -1,5 +1,7 @@
 package com.tinride.core.di
 
+import com.tinride.core.location.LocationSource
+
 import androidx.room.RoomDatabase
 import com.tinride.core.util.AppVault
 import com.tinride.data.local.db.AppDatabase
@@ -19,6 +21,9 @@ expect class NativeModule() {
 
     @Single
     fun provideDatabaseBuilder(contextWrapper: ContextWrapper): RoomDatabase.Builder<AppDatabase>
+
+    @Single
+    fun provideLocationSource(contextWrapper: ContextWrapper): LocationSource
 }
 
 /** The Android Context; nothing on iOS. */
