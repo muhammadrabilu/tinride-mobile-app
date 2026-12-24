@@ -17,3 +17,58 @@ data class OtpSent(
     // Milliseconds until another code can be requested
     val resentCount: Long? = null,
 )
+
+/** A driver as Tin HQ sees it (GET admin/drivers). status: PENDING, APPROVED, REJECTED, SUSPENDED. */
+@Serializable
+data class AdminDriver(
+    val id: String = "",
+    val name: String? = null,
+    val phoneNumber: String? = null,
+    val status: String = "PENDING",
+    val statusReason: String? = null,
+    val signedUpAt: String? = null,
+    val dateOfBirth: String? = null,
+    val gender: String? = null,
+    val idNumber: String? = null,
+    val approvedAt: String? = null,
+    val vehicleType: String? = null,
+    val vehicleModel: String? = null,
+    val vehicleColor: String? = null,
+    val plateNumber: String? = null,
+    val online: Boolean = false,
+    val completedTrips: Long = 0,
+    val profileImage: String? = null,
+)
+
+/** The vehicle as checked at the office (PUT admin/drivers/{id}/vehicle). */
+@Serializable
+data class DriverApproval(val vehicleType: String, val vehicleModel: String, val vehicleColor: String, val plateNumber: String)
+
+/** The fare rules HQ sets (GET/PUT admin/fares): naira amounts, multipliers (×) and percentages. */
+@Serializable
+data class FareRules(
+    val baseFare: Long = 350,
+    val perKm: Long = 100,
+    val perMinute: Long = 15,
+    val minimumFare: Long = 600,
+    val highDemandMultiplier: Double = 1.3,
+    val carFactor: Double = 1.0,
+    val kekeFactor: Double = 0.7,
+    val motorcycleFactor: Double = 0.55,
+    val goAndComeMultiplier: Double = 2.0,
+    val bookingFeePercent: Double = 2.0,
+    val waitingFeePerMinute: Long = 25,
+    val commissionPercent: Double = 13.0,
+    val commissionLimit: Long = 5_000,
+)
+
+/** The settings, who changed them last, and what they make of an example trip. */
+@Serializable
+data class Fares(
+    val rules: FareRules = FareRules(),
+    val updatedAt: String? = null,
+    val updatedBy: String? = null,
+    val exampleKm: Double = 5.0,
+    val exampleMinutes: Int = 15,
+    val exampleFares: Map<String, Long> = emptyMap(),
+)

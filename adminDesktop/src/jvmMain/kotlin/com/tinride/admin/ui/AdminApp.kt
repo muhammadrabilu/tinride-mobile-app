@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.Dashboard
+import androidx.compose.material.icons.filled.DirectionsCar
+import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationRail
@@ -28,6 +30,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.tinride.admin.api.AdminApi
 import com.tinride.admin.api.Session
+import com.tinride.admin.ui.drivers.DriversScreen
+import com.tinride.admin.ui.fares.FaresScreen
 import com.tinride.admin.ui.login.LoginScreen
 import com.tinride.admin.ui.overview.OverviewScreen
 import com.tinride.shared.ui.theme.AppTheme
@@ -37,6 +41,8 @@ import kotlinx.coroutines.launch
 /** The rail's sections. A new screen: add an entry here and a branch in Shell's `when`. */
 private enum class Section(val label: String, val icon: ImageVector) {
     OVERVIEW("Overview", Icons.Filled.Dashboard),
+    DRIVERS("Drivers", Icons.Filled.DirectionsCar),
+    FARES("Fares", Icons.Filled.Payments),
 }
 
 /** What every screen gets: the API, and a callback after it changed something (to refresh badges). */
@@ -95,6 +101,8 @@ private fun Shell(api: AdminApi, session: Session) {
         VerticalDivider()
         when (section) {
             Section.OVERVIEW -> OverviewScreen(ctx)
+            Section.DRIVERS -> DriversScreen(ctx)
+            Section.FARES -> FaresScreen(ctx)
         }
     }
 }

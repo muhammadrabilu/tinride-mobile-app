@@ -16,6 +16,7 @@ import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.get
 import io.ktor.client.request.parameter
 import io.ktor.client.request.post
+import io.ktor.client.request.put
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
 import io.ktor.http.ContentType
@@ -45,6 +46,9 @@ class AdminApi(private val session: Session, private val baseUrl: String = Admin
         ignoreUnknownKeys = true
         explicitNulls = false
         isLenient = true
+        // Send every field, even one equal to its default: without this, unchanged fares (₦350, × 0.7…) were left out
+        // of PUT admin/fares and the server refused the whole request
+        encodeDefaults = true
     }
 
     private val client = HttpClient(OkHttp) {
@@ -83,6 +87,34 @@ class AdminApi(private val session: Session, private val baseUrl: String = Admin
     /** The dashboard's numbers, as the server names them (shown as a grid of label/value cards). */
     suspend fun overview(): ApiResult<JsonObject> =
         send("Couldn't load the overview.") { get("admin/overview") { auth() } }
+
+    // ---- Drivers (KYC is done in person at the office; approval records the vehicle checked there) ----
+
+    suspend fun drivers(status: String, page: Int): ApiResult<Page<AdminDriver>> =
+        send("Couldn't load the drivers.") { get("admin/drivers") { auth(); paged(status, page) } }
+
+    suspend fun driver(id: String): ApiResult<AdminDriver> =
+        send("Couldn't load this driver.") { get("admin/drivers/$id") { auth() } }
+
+    suspend fun saveDriverVehicle(id: String, vehicle: DriverApproval): ApiResult<AdminDriver> =
+        send("Couldn't save the vehicle.") { put("admin/drivers/$id/vehicle") { auth(); jsonBody(vehicle) } }
+
+    /** Uses the vehicle already saved for the driver. */
+    suspend fun approveDriver(id: String): ApiResult<AdminDriver> =
+        send("Couldn't approve this driver.") { post("admin/drivers/$id/approve") { auth() } }
+
+    suspend fun rejectDriver(id: String, reason: String): ApiResult<AdminDriver> =
+        send("Couldn't reject this driver.") { post("admin/drivers/$id/reject") { auth(); jsonBody(mapOf("reason" to reason)) } }
+
+    suspend fun suspendDriver(id: String, reason: String): ApiResult<AdminDriver> =
+        send("Couldn't suspend this driver.") { post("admin/drivers/$id/suspend") { auth(); jsonBody(mapOf("reason" to reason)) } }
+
+    // ---- Fares ----
+
+    suspend fun fares(): ApiResult<Fares> = send("Couldn't load the fares.") { get("admin/fares") { auth() } }
+
+    suspend fun saveFares(rules: FareRules): ApiResult<Fares> =
+        send("Couldn't save the fares.") { put("admin/fares") { auth(); jsonBody(rules) } }
 
     // ---- Helpers ----
 
