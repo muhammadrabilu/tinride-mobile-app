@@ -128,8 +128,8 @@ Fares are computed by the server; the app shows what the server returns.
 | 27 | Scan driver ID | ✅ matches the SVG (no "Demo" link); Report not yet | `ScanDriverScreen` |
 | 28 | Chat | ✅ matches the SVG; from Live Trip; quick replies may fit one line on Android | `RideChatScreen` |
 | 29 | Profile | ✅ matches the SVG; photo upload works (the tile then shows the photo, tap to change or remove); Log out sits under Sign-in & security; calendar not linked | `ProfileScreen` |
-| 30 | Complaint | ✅ matches the SVG; also from the driver-ID check's Report | `ComplaintScreen` |
-| 31 | Help: chatbot & FAQ | ✅ matches the SVG; the Help tab, so the bottom bar shows under it | `HelpScreen` |
+| 30 | Complaint | ✅ matches the SVG except Add photo / Attach file and the call-back line: for now it opens WhatsApp to Tin HQ (0816 771 7499) with the complaint typed in; photos are added there. From Help, Trip details, the driver-ID check's Report and Profile | `ComplaintScreen`, `SupportWhatsApp` |
+| 31 | Help: chatbot & FAQ | ✅ matches the SVG; the Help tab, so the bottom bar shows under it; until there's a support service the assistant and FAQ point to "Chat with us on WhatsApp" (card added below the FAQ) | `HelpScreen` |
 | 32 | Driver KYC | ❌ removed on purpose: identity checks are done in person at the office | — |
 | 33 | Driver tools | ✅ matches the SVG; heat map drawn until a map provider is chosen | `DriverToolsScreen` |
 | 34 | Registration progress | ✅ matches the SVG; from "Finish your registration" on Driver Home; step 2 is the office visit (no in-app KYC); shows Tin HQ's reason when rejected or suspended | `DriverProgressScreen` |
