@@ -1,5 +1,7 @@
 package com.tinride.ui.screens.driver
 
+import com.tinride.ui.screens.trip.RateTripCard
+import com.tinride.shared.data.local.model.ratingText
 import com.tinride.ui.screens.component.routeContent
 import com.tinride.ui.screens.component.TinMap
 import androidx.compose.foundation.background
@@ -230,7 +232,7 @@ private fun Sheet(trip: DriverTrip, busy: Boolean, onCall: () -> Unit, onChat: (
         Text(trip.passenger.name, style = ds(16f, 800), modifier = Modifier.padding(end = 110.dp).baselineAt(x = 58.dp, baseline = 92.dp))
         Row(Modifier.at(x = 58.dp, y = 97.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(TinIcons.Star, null, tint = Yellow, modifier = Modifier.size(11.dp))
-            Text(listOfNotNull(trip.passenger.rating?.toString(), trip.passenger.trips?.let { "$it trips" }).joinToString(" · "), style = ds(11f, 400), color = Muted,
+            Text(listOfNotNull(trip.passenger.rating?.let(::ratingText), trip.passenger.trips?.let { "$it trips" }).joinToString(" · "), style = ds(11f, 400), color = Muted,
                 modifier = Modifier.padding(start = 4.dp))
         }
         if (!done) {
@@ -248,6 +250,10 @@ private fun Sheet(trip: DriverTrip, busy: Boolean, onCall: () -> Unit, onChat: (
             Text((if (toDropoff) trip.dropoff else trip.pickup)?.name.orEmpty(), style = ds(12f, 800), maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(start = 10.dp))
         }
+    }
+    if (trip.status == "COMPLETED") {
+        RateTripCard(trip.id, driverSide = true, otherName = trip.passenger.name, given = trip.myRating, canRate = trip.canRate,
+            modifier = Modifier.padding(bottom = 14.dp))
     }
     AppButton(
         when (trip.status) {

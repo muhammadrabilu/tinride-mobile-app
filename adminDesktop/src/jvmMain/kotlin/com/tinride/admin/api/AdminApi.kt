@@ -124,6 +124,9 @@ class AdminApi(private val session: Session, private val baseUrl: String = Admin
     suspend fun reversePayment(id: String, reason: String): ApiResult<AdminPayment> =
         send("Couldn't reverse this payment.") { post("admin/payments/$id/reverse") { auth(); jsonBody(mapOf("reason" to reason)) } }
 
+    suspend fun driverRatings(id: String): ApiResult<List<AdminRating>> =
+        send("Couldn't load this driver's ratings.") { get("admin/drivers/$id/ratings") { auth() } }
+
     suspend fun driverCommission(id: String): ApiResult<DriverCommission> =
         send("Couldn't load this driver's commission.") { get("admin/drivers/$id/commission") { auth() } }
 

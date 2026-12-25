@@ -65,6 +65,9 @@ data class TripDetails(
     val person: String? = null,
     val vehicleDetails: String? = null,
     val route: String? = null,
+    /** What you gave this trip (null until rated), and whether you can still rate it (24 hours after the end). */
+    val myRating: MyRating? = null,
+    val canRate: Boolean = false,
 ) {
     val vehicleType: Vehicle? get() = Vehicle.from(vehicle)
 }

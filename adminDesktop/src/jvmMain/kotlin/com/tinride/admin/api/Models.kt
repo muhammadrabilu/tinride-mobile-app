@@ -44,7 +44,25 @@ data class AdminDriver(
     val flagReason: String? = null,
     /** The driver deleted their account: no name or number; trips and payments stay. Can't be undone. */
     val deleted: Boolean = false,
+    /** The average of their last 100 ratings (null under 3), how many in all, and "low": under 4.0 over 10 or more. */
+    val rating: Double? = null,
+    val ratingCount: Int = 0,
+    val lowRating: Boolean = false,
 )
+
+/** One passenger's rating of a driver (GET admin/drivers/{id}/ratings). [at]: ISO time. */
+@Serializable
+data class AdminRating(
+    val rideId: String = "",
+    val rideTitle: String = "",
+    val stars: Int = 0,
+    val tags: List<String> = emptyList(),
+    val note: String? = null,
+    val at: String = "",
+)
+
+/** 4.94 → "4.9"; null (fewer than 3 ratings) → "—". */
+fun ratingText(rating: Double?): String = rating?.let { "%.1f".format(java.util.Locale.ROOT, it) } ?: "—"
 
 /**
  * A commission payment (GET admin/payments). method: BANK_TRANSFER, CASH, REVERSAL; status: PENDING, APPROVED,

@@ -111,6 +111,9 @@ data class Ride(
     val driverLocation: LatLng? = null,
     /** Cancelled because no driver could take it (not by anyone): Live Trip offers Try again. */
     val noDriverFound: Boolean = false,
+    /** After the trip: the passenger's rating of the driver (null until given), and whether they can still rate (24 h). */
+    val myRating: MyRating? = null,
+    val canRate: Boolean = false,
 ) {
     val rideStatus: RideStatus get() = RideStatus.from(status)
     val vehicleType: Vehicle? get() = Vehicle.from(vehicle)

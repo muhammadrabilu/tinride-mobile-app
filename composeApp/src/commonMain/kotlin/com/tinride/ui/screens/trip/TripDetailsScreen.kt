@@ -127,6 +127,12 @@ private fun Details(t: TripDetails, driverSide: Boolean, onHelp: () -> Unit) {
             t.startedAt?.let { InfoLine("Started", timeOfDay(it)) }
         }
 
+        if (done && (t.canRate || t.myRating != null)) {
+            AppCard(Modifier.padding(top = 12.dp).fillMaxWidth()) {
+                RateTripCard(t.id, driverSide, otherName = t.person, given = t.myRating, canRate = t.canRate)
+            }
+        }
+
         if (done) {
             AppCard(Modifier.padding(top = 12.dp).fillMaxWidth()) {
                 InfoLine("Trip fare", naira(t.tripFare))

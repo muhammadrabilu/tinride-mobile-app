@@ -31,6 +31,9 @@ import com.tinride.shared.ui.theme.Muted
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
+/** Where the key alone doesn't say it (driversLowRating: under 4.0 over 10 or more ratings). */
+private val LABELS = mapOf("driversLowRating" to "Drivers below 4.0")
+
 /** GET admin/overview's numbers as cards. The pattern for every screen: load in LaunchedEffect, show ApiResult. */
 @Composable
 fun OverviewScreen(ctx: ScreenContext) {
@@ -57,7 +60,7 @@ fun OverviewScreen(ctx: ScreenContext) {
                 items(current.data.entries.toList()) { (key, value) ->
                     OutlinedCard(Modifier.width(220.dp)) {
                         Column(Modifier.padding(16.dp)) {
-                            Text(humanize(key.replace(Regex("([a-z])([A-Z])"), "$1_$2")), color = Muted, style = MaterialTheme.typography.bodySmall)
+                            Text(LABELS[key] ?: humanize(key.replace(Regex("([a-z])([A-Z])"), "$1_$2")), color = Muted, style = MaterialTheme.typography.bodySmall)
                             Text((value as? JsonPrimitive)?.content ?: value.toString(), style = MaterialTheme.typography.headlineMedium)
                         }
                     }

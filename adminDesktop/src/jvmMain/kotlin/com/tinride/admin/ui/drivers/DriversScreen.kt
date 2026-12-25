@@ -35,6 +35,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.tinride.admin.api.AdminDriver
+import com.tinride.admin.api.ratingText
 import com.tinride.admin.api.ApiResult
 import com.tinride.admin.api.DriverApproval
 import com.tinride.admin.api.Page
@@ -136,6 +137,7 @@ fun DriversScreen(ctx: ScreenContext) {
                 if (d.status == "APPROVED" || d.flagged || d.commissionOwed > 0) {
                     DriverCommissionPanel(ctx, d, onChanged = { reload++; ctx.onChanged() })
                 }
+                if (d.ratingCount > 0) DriverRatingsPanel(ctx, d)
             }
         }
     }
@@ -206,6 +208,7 @@ private fun DriverRow(d: AdminDriver, selected: Boolean, onClick: () -> Unit) {
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             if (d.deleted) Badge("Deleted", Muted)
             else if (d.flagged) Badge("Flagged", Danger) else if (d.commissionOwed > 0) Badge("Owes ${naira(d.commissionOwed)}", Muted)
+            if (d.lowRating) Badge("Low rating", Danger)
             if (d.online) Badge("Online", Success)
         }
     }
@@ -219,6 +222,7 @@ private fun DriverDetails(d: AdminDriver, notice: String?, onAction: (Action) ->
         if (d.online) Badge("Online", Success)
         if (d.flagged) Badge("Flagged for commission", Danger)
         if (d.deleted) Badge("Account deleted", Muted)
+        if (d.lowRating) Badge("Low rating", Danger)
     }
     notice?.let { Text(it, color = Success, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(bottom = 8.dp)) }
 
@@ -229,6 +233,7 @@ private fun DriverDetails(d: AdminDriver, notice: String?, onAction: (Action) ->
     Field("Tin Ride ID", d.idNumber, copyable = true)
     Field("Approved", d.approvedAt?.take(10))
     Field("Trips completed", d.completedTrips.toString())
+    Field("Rating", if (d.ratingCount == 0) "No ratings yet" else "${ratingText(d.rating)} ★ from ${d.ratingCount} rating${if (d.ratingCount == 1) "" else "s"}")
     d.statusReason?.let { Field(if (d.status == "REJECTED") "Rejected because" else "Suspended because", it) }
 
     // The vehicle, as checked at the office: added or changed here at any time

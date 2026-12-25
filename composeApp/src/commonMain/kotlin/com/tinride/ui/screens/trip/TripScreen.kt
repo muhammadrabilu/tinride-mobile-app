@@ -480,6 +480,7 @@ private fun Searching(ride: Ride) {
 
 @Composable
 private fun Completed(ride: Ride) {
+    var skipped by remember(ride.id) { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Icon(TinIcons.Check, contentDescription = null, tint = Success, modifier = Modifier.size(56.dp))
         val first = ride.driver?.name?.trim()?.split(" ")?.firstOrNull()
@@ -488,6 +489,10 @@ private fun Completed(ride: Ride) {
             style = MaterialTheme.typography.headlineSmall,
         )
         Text("Thanks for riding with Tin Ride.", style = MaterialTheme.typography.bodySmall, color = Muted)
+    }
+    if (!skipped) {
+        RateTripCard(ride.id, driverSide = false, otherName = ride.driver?.name, given = ride.myRating, canRate = ride.canRate,
+            modifier = Modifier.padding(vertical = 4.dp), onSkip = { skipped = true })
     }
     RouteRows(ride)
 }

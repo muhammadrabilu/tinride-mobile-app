@@ -169,6 +169,9 @@ data class DriverTrip(
     val progress: Float? = null,
     /** The road route (encoded polyline), for the map. */
     val route: String? = null,
+    /** After the trip: the driver's rating of the passenger, and whether they can still rate. */
+    val myRating: MyRating? = null,
+    val canRate: Boolean = false,
 )
 
 @Serializable

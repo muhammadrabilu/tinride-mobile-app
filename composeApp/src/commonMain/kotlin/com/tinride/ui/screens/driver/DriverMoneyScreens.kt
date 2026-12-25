@@ -1,5 +1,6 @@
 package com.tinride.ui.screens.driver
 
+import com.tinride.shared.data.local.model.ratingText
 import com.tinride.ui.screens.trip.TripDetailsScreenDestination
 
 import com.tinride.data.repositories.DriverRepository
@@ -178,7 +179,7 @@ fun DriverTripsScreen(navController: NavController, viewModel: DriverWorkViewMod
             Text(data?.weekKept?.let(::naira) ?: "—", style = ds(30f, 800, -1f), color = Yellow, modifier = Modifier.baselineAt(baseline = 62.dp))
             WeekStat("Trips", data?.weekTrips?.toString(), 0.dp)
             WeekStat("Distance", data?.weekDistanceKm?.let { "${oneDecimal(it)} km" }, 106.dp)
-            WeekStat("Rating", data?.rating?.let { "$it ★" }, 212.dp)
+            WeekStat("Rating", data?.rating?.let { "${ratingText(it)} ★" }, 212.dp)
         }
         SegmentedTabs(TRIP_FILTERS.map { it.first }, filter, { filter = it }, label = { c -> TRIP_FILTERS.first { it.first == c }.second },
             modifier = Modifier.padding(top = 14.dp).fillMaxWidth(), height = 46.dp, radius = 14.dp)
