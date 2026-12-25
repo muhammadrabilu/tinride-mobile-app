@@ -26,10 +26,26 @@ envelope; `message` is shown to the person as it is.
 - **Code limits (429):** another code after 60 s: "We sent you a code a moment ago. Try again in a minute."; 5 codes
   an hour per number: "Too many codes requested. Try again in N minutes." (the wording `waitFromMessage` reads).
 - **Codes:** 6 digits, 5 minutes, 5 tries ("That code isn't right. You have N tries left."), only the newest works.
-- **Tokens:** access token 15 minutes, refresh token 30 days (doesn't rotate). A refused refresh is a 401.
-- **One phone at a time:** `validate-otp` on another `deviceID` ends the other phone's session; its next request,
-  refresh included, is a 401 with `x-session-replaced: 1`. The same `deviceID` again ends the old session quietly.
-- **Logout** ends the session at once: its access token stops working too.
+- **Tokens (stateless JWTs, nothing stored on the server):**
+  - Access token: 15 minutes, claims `sub` (user id), `role`, `ver`, `dev` (the `deviceID`), `typ: "access"`. Checked
+    by signature and expiry only.
+  - Refresh token: 30 days from entering the code, never extended or rotated, `typ: "refresh"`, signed with a
+    different key: neither works in the other's place. Only `/auth/refresh` takes it.
+  - `/auth/refresh` gives a new access token if the account still exists, its token version (`ver`) is unchanged and
+    `dev` is still the account's phone; otherwise 401 "Your session has ended. Log in again to continue." After 30
+    days the app goes to Login with that message.
+- **One phone at a time:** `validate-otp` on another `deviceID` makes it the account's phone and bumps its token
+  version. The old phone's refresh is then a 401 with `x-session-replaced: 1`, and the old phone gets a silent push
+  `{type: "logged_in_elsewhere"}` at once. Its access token works until it expires (at most 15 minutes) unless the
+  push gets there first. The same `deviceID` again changes nothing.
+- **Logout** (`POST /auth/logout`, from the account's phone) stops the refresh token and removes the phone's push
+  token; the access token runs out within 15 minutes. The app forgets both tokens straight away.
+- **Suspended or rejected by Tin HQ:** the token version is bumped (refresh refused) and the phone gets a silent push
+  `{type: "account_stopped"}`, so it goes to Login at once.
+- **In the app** (`core/auth/TokenManager`, `TokenAuth`): the access token is refreshed before a request when it
+  expires within 60 s; a 401 is refreshed once and the request retried, so screens never see it. One refresh at a
+  time: concurrent requests wait for it. No connection during a refresh keeps the person logged in; a refused refresh
+  logs out once.
 - **Sign up again:** a number whose sign-up wasn't finished (code never entered) can sign up again, as any role;
   a finished one gets a 409 "This number already has a Tin Ride account. Log in instead."
 - **Park sign up:** `POST /auth/register` with `{ parkName, ownerName, phoneNumber, city, address, vehicles, routes,
