@@ -131,7 +131,7 @@ fun DriverSignupScreen(navController: NavController, viewModel: DriverOnboarding
     var dob by rememberSaveable { mutableStateOf<String?>(null) }
     var gender by rememberSaveable { mutableStateOf<String?>(null) }
     var phone by rememberSaveable { mutableStateOf("") }
-    var channel by rememberSaveable { mutableStateOf("SMS") }
+    var channel by rememberSaveable { mutableStateOf("WHATSAPP") }
     var pickDate by remember { mutableStateOf(false) }
     val state by viewModel.register.collectAsStateWithLifecycle()
     // The same number Login sends, however it was typed or pasted
@@ -139,7 +139,7 @@ fun DriverSignupScreen(navController: NavController, viewModel: DriverOnboarding
     LaunchedEffect(state) {
         when (val s = state) {
             is UIResponse.Success -> {
-                navController.navigate(OtpScreenDestination(fullNumber, sentBy = channel))
+                navController.navigate(OtpScreenDestination(fullNumber, sentBy = s.data?.sentBy ?: channel))
                 // The code screen counts down from the time it was sent
                 viewModel.resetRegister()
             }

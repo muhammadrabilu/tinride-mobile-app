@@ -1,5 +1,9 @@
 package com.tinride.data.repositories
 
+import kotlinx.serialization.Serializable
+
+import io.ktor.client.statement.HttpResponse
+
 import com.tinride.core.push.PushEvents
 import com.tinride.core.di.HttpClientAuth
 import com.tinride.core.di.HttpClientNoAuth
@@ -34,6 +38,13 @@ import kotlin.uuid.Uuid
  * POST /auth/validate-otp
  * {phoneNumber, otp, deviceID} → LoginResponse; POST /auth/logout. Responses are {status, message, data}.
  */
+/**
+ * A code on its way: [resentCount] ms before another can be asked for; [sentBy] "SMS" or "WHATSAPP" (SMS when
+ * WhatsApp couldn't deliver); [message] the server's "We sent your code by …".
+ */
+@Serializable
+data class CodeSent(val resentCount: Long = 60_000L, val sentBy: String? = null, val message: String? = null)
+
 @Single
 class AuthRepository(
     @HttpClientNoAuth private val httpClient: HttpClient,
@@ -42,8 +53,13 @@ class AuthRepository(
     private val database: AppDatabase,
     private val push: PushRepository,
 ) {
-    private val _sendCode = MutableStateFlow<UIResponse<Long>>(UIResponse.Loading(false))
-    val sendCode: StateFlow<UIResponse<Long>> = _sendCode.asStateFlow()
+    private val _sendCode = MutableStateFlow<UIResponse<CodeSent>>(UIResponse.Loading(false))
+    val sendCode: StateFlow<UIResponse<CodeSent>> = _sendCode.asStateFlow()
+
+    private suspend fun codeSent(response: HttpResponse): CodeSent {
+        val envelope = response.netWorkResponse<CodeSent>()
+        return (envelope.data ?: CodeSent()).copy(message = envelope.message)
+    }
 
     private val _verify = MutableStateFlow<UIResponse<Unit>>(UIResponse.Loading(false))
     val verify: StateFlow<UIResponse<Unit>> = _verify.asStateFlow()
@@ -53,7 +69,7 @@ class AuthRepository(
      * account's role with the login, and that picks the home screen. Success carries the milliseconds until another
      * code can be asked for.
      */
-    suspend fun sendCode(phoneNumber: String, channel: String = "SMS") {
+    suspend fun sendCode(phoneNumber: String, channel: String = "WHATSAPP") {
         val key = otpKey(phoneNumber)
         OtpCooldown.blockedMessage(key)?.let {
             _sendCode.value = UIResponse.Error(it)
@@ -68,7 +84,7 @@ class AuthRepository(
                 })
             }
             if (response.status.isSuccess()) {
-                UIResponse.Success(response.netWorkResponse<Map<String, Long>>().data?.get("resentCount") ?: 60_000L)
+                UIResponse.Success(codeSent(response))
             } else {
                 UIResponse.Error(response.errorMessageOr(SEND_CODE_FAILED, cooldownKey = key))
             }
@@ -85,7 +101,7 @@ class AuthRepository(
         _sendCode.value = UIResponse.Loading(true)
         _sendCode.value = try {
             val response = httpClient.post("/auth/register") { setBody(signup.copy(phoneNumber = otpKey(signup.phoneNumber))) }
-            if (response.status.isSuccess()) UIResponse.Success(response.netWorkResponse<Map<String, Long>>().data?.get("resentCount") ?: 60_000L)
+            if (response.status.isSuccess()) UIResponse.Success(codeSent(response))
             else UIResponse.Error(response.errorMessageOr("Couldn't create your account. Please try again."))
         } catch (e: Exception) {
             UIResponse.Error(networkErrorMessage(e))
@@ -97,7 +113,7 @@ class AuthRepository(
         _sendCode.value = UIResponse.Loading(true)
         _sendCode.value = try {
             val response = httpClient.post("/auth/register") { setBody(signup.copy(phoneNumber = otpKey(signup.phoneNumber))) }
-            if (response.status.isSuccess()) UIResponse.Success(response.netWorkResponse<Map<String, Long>>().data?.get("resentCount") ?: 60_000L)
+            if (response.status.isSuccess()) UIResponse.Success(codeSent(response))
             else UIResponse.Error(response.errorMessageOr("Couldn't register your park. Please try again."))
         } catch (e: Exception) {
             UIResponse.Error(networkErrorMessage(e))
@@ -109,7 +125,7 @@ class AuthRepository(
         _sendCode.value = UIResponse.Loading(true)
         _sendCode.value = try {
             val response = httpClient.post("/auth/register") { setBody(signup.copy(phoneNumber = otpKey(signup.phoneNumber))) }
-            if (response.status.isSuccess()) UIResponse.Success(response.netWorkResponse<Map<String, Long>>().data?.get("resentCount") ?: 60_000L)
+            if (response.status.isSuccess()) UIResponse.Success(codeSent(response))
             else UIResponse.Error(response.errorMessageOr("Couldn't create your account. Please try again."))
         } catch (e: Exception) {
             UIResponse.Error(networkErrorMessage(e))

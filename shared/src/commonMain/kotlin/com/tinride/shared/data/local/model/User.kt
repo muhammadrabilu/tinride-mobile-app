@@ -53,6 +53,6 @@ data class PassengerSignup(
     val state: String,
     val localGovernment: String,
     // Always sent: the app's Json leaves out default values; explicit so the server never has to guess
-    @OptIn(ExperimentalSerializationApi::class) @EncodeDefault val channel: String = "SMS",
+    @OptIn(ExperimentalSerializationApi::class) @EncodeDefault val channel: String = "WHATSAPP",
     @OptIn(ExperimentalSerializationApi::class) @EncodeDefault val role: String = "passenger",
 )

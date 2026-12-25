@@ -13,7 +13,7 @@ class AuthViewModel(private val authRepository: AuthRepository) : ViewModel() {
     val sendCode = authRepository.sendCode
     val verify = authRepository.verify
 
-    fun sendCode(phoneNumber: String, channel: String = "SMS") {
+    fun sendCode(phoneNumber: String, channel: String = "WHATSAPP") {
         viewModelScope.launch { authRepository.sendCode(phoneNumber.replace(" ", ""), channel) }
     }
 

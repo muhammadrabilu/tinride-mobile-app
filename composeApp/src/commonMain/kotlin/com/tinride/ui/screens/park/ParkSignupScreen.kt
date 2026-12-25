@@ -107,7 +107,7 @@ fun ParkSignupScreen(navController: NavController, viewModel: ParkSignupViewMode
     val fullNumber = nigerianPhoneNumber(phone)
     LaunchedEffect(state) {
         when (val s = state) {
-            is UIResponse.Success -> { navController.navigate(OtpScreenDestination(fullNumber, sentBy = "SMS")); viewModel.reset() }
+            is UIResponse.Success -> { navController.navigate(OtpScreenDestination(fullNumber, sentBy = s.data?.sentBy ?: "WHATSAPP")); viewModel.reset() }
             is UIResponse.Error -> { AppToast.showMessage(s.error, isError = true); viewModel.reset() }
             else -> Unit
         }

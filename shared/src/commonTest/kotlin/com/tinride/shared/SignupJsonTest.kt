@@ -30,7 +30,7 @@ class SignupJsonTest {
     fun parkSignUpSendsItsRoleAndChannel() {
         val body = fields(json.encodeToString(ParkSignup("Terminus", "Musa", "08031234567", "Jos", "Terminus", 4, listOf("Jos – Abuja"))))
         assertEquals("park", body["role"]?.jsonPrimitive?.content)
-        assertEquals("SMS", body["channel"]?.jsonPrimitive?.content)
+        assertEquals("WHATSAPP", body["channel"]?.jsonPrimitive?.content)
     }
 
     @Test

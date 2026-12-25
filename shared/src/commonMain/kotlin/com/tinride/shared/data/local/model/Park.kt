@@ -239,6 +239,6 @@ data class ParkSignup(
     val vehicles: Int,
     val routes: List<String>,
     // Always sent: the app's Json leaves out default values, and the server needs the role to know it's a park
-    @OptIn(ExperimentalSerializationApi::class) @EncodeDefault val channel: String = "SMS",
+    @OptIn(ExperimentalSerializationApi::class) @EncodeDefault val channel: String = "WHATSAPP",
     @OptIn(ExperimentalSerializationApi::class) @EncodeDefault val role: String = "park",
 )

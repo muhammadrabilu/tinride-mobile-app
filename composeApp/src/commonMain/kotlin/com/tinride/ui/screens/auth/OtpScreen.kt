@@ -1,5 +1,7 @@
 package com.tinride.ui.screens.auth
 
+import com.tinride.core.util.AppToast
+
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -89,7 +91,7 @@ fun OtpScreen(
     sentBy: String? = null,
     viewModel: AuthViewModel = koinViewModel(),
 ) {
-    var channel by rememberSaveable { mutableStateOf(Channel.entries.firstOrNull { it.name == sentBy } ?: Channel.SMS) }
+    var channel by rememberSaveable { mutableStateOf(Channel.entries.firstOrNull { it.name == sentBy } ?: Channel.WHATSAPP) }
     var code by rememberSaveable { mutableStateOf("") }
     var sent by rememberSaveable { mutableStateOf(sentBy != null) }
     val verify by viewModel.verify.collectAsStateWithLifecycle()
@@ -105,7 +107,14 @@ fun OtpScreen(
     }
     LaunchedEffect(sendState) {
         val ok = sendState as? UIResponse.Success ?: return@LaunchedEffect
-        waitMs = ok.data ?: 60_000L
+        val result = ok.data
+        waitMs = result?.resentCount ?: 60_000L
+        // WhatsApp didn't work for this number, so the server sent it by SMS: say so, and show SMS as chosen
+        val by = Channel.entries.firstOrNull { it.name == result?.sentBy }
+        if (by != null && by != channel) {
+            channel = by
+            result?.message?.let { AppToast.showMessage(it) }
+        }
         sent = true
         viewModel.resetSendCode()
     }
