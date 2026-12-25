@@ -5,7 +5,7 @@ Envelope `{status, message, data}`; bearer token. Missing fields show "—" in t
 | Method | Path | Body | Returns |
 |--------|------|------|---------|
 | GET | `/driver/summary` | | `DriverSummary` |
-| POST | `/driver/availability` | `{ online: Boolean }` | `DriverSummary`; 403 with a message until Tin HQ approves the driver, or while suspended |
+| POST | `/driver/availability` | `{ online: Boolean }` | `DriverSummary`; 403 with a message until Tin HQ approves the driver, while suspended, or while flagged for commission ("You owe ₦5,200 in commission. Pay it and upload the receipt to keep driving.") |
 | POST | `/driver/location` | `{ lat, lng }` | none. Sent with each poll while online and on the trip screen: the passenger's map and nearest-driver dispatch use it |
 | GET | `/driver/requests/next` | | `RideRequest`, or `data: null` when nothing is offered. Polled every 5 s while online |
 | POST | `/driver/requests/{id}/accept` | | none (the ride then belongs to the driver) |
@@ -14,7 +14,7 @@ Envelope `{status, message, data}`; bearer token. Missing fields show "—" in t
 ```jsonc
 // DriverSummary
 { "online": true, "todayEarnings": 18400, "todayTrips": 12, "onlineMinutes": 320,
-  "commissionOwed": 3200, "commissionLimit": 5000 }
+  "commissionOwed": 3200, "commissionLimit": 5000, "flagged": false, "flagMessage": null }
 
 // RideRequest
 { "id": "rq1",
@@ -40,7 +40,7 @@ available."
 | GET | `/driver/trips` | `filter` = `all` \| `completed` \| `cancelled` | `DriverTrips` |
 | GET | `/driver/earnings` | `period` = `today` \| `week` \| `month` | `DriverEarnings` |
 | GET | `/driver/commission` | | `DriverCommission` |
-| POST | `/driver/commission/receipt` | multipart `file` (image or PDF, ≤ 10 MB) | `DriverCommission` with `receiptPending: true` |
+| POST | `/driver/commission/receipt` | multipart `file` (JPEG, PNG or PDF, ≤ 10 MB), optional `amount` | `DriverCommission` with `receiptPending: true`; 409 while one is still being checked |
 | GET | `/driver/id-card` | | `DriverIdCard` |
 | GET | `/driver/tools` | `window` = `now` \| `1h` \| `2h` | `DriverTools` |
 | PUT | `/driver/services` | `DriverServices` | `DriverServices` |
@@ -57,11 +57,16 @@ returns the final fare (with waiting fees). The trip has no PIN: the passenger g
 
 // DriverEarnings ("days" only for the week, Monday first)
 { "label": "Mon to Sat, 9 to 14 Nov", "kept": 96300, "faresCollected": 110690, "commission": 14390, "jobs": 64,
-  "days": [ { "label": "Mon", "kept": 13800, "today": false }, … ], "commissionOwed": 3200, "commissionLimit": 5000 }
+  "days": [ { "label": "Mon", "kept": 13800, "today": false }, … ], "commissionOwed": 3200, "commissionLimit": 5000,
+  "flagged": false }
 
-// DriverCommission
-{ "owed": 3200, "limit": 5000, "receiptPending": false, "bankName": "…", "accountNumber": "…",
-  "recent": [ { "title": "Main Market ride", "fare": 1432, "commission": 186 } ] }
+// DriverCommission: owed never below 0 ("credit" is what was paid ahead); receipts open by "url" (a PDF, signed, a day)
+{ "owed": 3200, "credit": 0, "limit": 5000, "flagged": false, "flaggedManually": false, "flagReason": null,
+  "receiptPending": false, "pendingAmount": null, "rejectedReason": null,
+  "bankName": "…", "accountNumber": "…", "accountName": "…",
+  "recent": [ { "title": "Main Market ride", "fare": 1432, "commission": 186 } ],
+  "receipts": [ { "number": "TR-PAY-000123", "amount": 5200, "method": "Bank transfer", "issuedAt": "2027-01-04T09:30:00Z",
+                  "url": "https://…/files/receipts/TR-PAY-000123.pdf?e=…&s=…" } ] }
 
 // DriverIdCard: "qr" is the opaque card code passengers scan (see docs/api/rides.md, Driver ID card QR)
 { "name": "Ibrahim Yakubu", "idNumber": "TR-JOS-20481", "vehicle": "Keke Napep", "vehicleType": "KEKE", "plate": "482 JS",
@@ -100,3 +105,17 @@ Sign up itself is `POST /auth/register` (docs/api/auth.md).
 
 Until `approved`, Driver Home shows "Finish your registration" and the driver can't go online. Tin HQ approves in the
 desktop admin app after the office visit (docs/api/admin.md, Drivers).
+
+## Commission and the flag
+
+- **Owed** = the commission of every completed ride (13% of its fare, at the time) minus the payments Tin HQ approved.
+  A receipt waiting to be checked doesn't lower it.
+- **Flagged automatically** when a completed ride brings what they owe to the limit (₦5,000, set in Fares), when a
+  lower limit is saved, or when a payment is reversed. Flagged: can't go online, gets no new rides; a trip in progress
+  is finished, then they go offline. A push says so (`type: "commission"`, opens the Commission screen).
+- **Cleared** when an approved payment brings them under the limit (push "Payment received"), or a higher limit is
+  saved. A flag Tin HQ set by hand (`flaggedManually`) is only cleared by Tin HQ; one Tin HQ cleared by hand lasts until
+  the next completed ride brings them to the limit again.
+- **Paying:** bank transfer to the account shown, then upload the receipt (one at a time); or cash at the office,
+  which Tin HQ records. Every approved payment gets a numbered Tin Ride receipt (TR-PAY-000123) that is never changed;
+  a mistake is undone by a reversal with its own receipt.

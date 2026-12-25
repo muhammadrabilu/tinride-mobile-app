@@ -33,7 +33,7 @@ seen there (any time; again when a driver changes vehicle), then approves, which
 
 | Method | Path | Query / body | Returns |
 |--------|------|--------------|---------|
-| GET | `/admin/drivers` | `status` = `pending` \| `approved` \| `rejected` \| `suspended`, `page`, `size` (≤ 100) | `{ items: [AdminDriver], page, size, total }`, newest sign-ups first |
+| GET | `/admin/drivers` | `status` = `pending` \| `approved` \| `rejected` \| `suspended` \| `flagged`, `page`, `size` (≤ 100) | `{ items: [AdminDriver], page, size, total }`, newest sign-ups first |
 | GET | `/admin/drivers/{id}` | | `AdminDriver` |
 | PUT | `/admin/drivers/{id}/vehicle` | `{ vehicleType: CAR \| KEKE \| MOTORCYCLE, vehicleModel, vehicleColor, plateNumber }` | `AdminDriver`. Any status. The plate is stored in capitals with single spaces; one already on another driver is a 409 naming them |
 | POST | `/admin/drivers/{id}/approve` | none (uses the saved vehicle), or the same vehicle body to save it at once | `AdminDriver` (also reinstates a rejected or suspended driver); 400 "Add the vehicle checked at the office before approving." without one |
@@ -45,11 +45,35 @@ seen there (any time; again when a driver changes vehicle), then approves, which
 { "id": "…", "name": "Ibrahim Yakubu", "phoneNumber": "+2348031234567", "status": "PENDING", "statusReason": null,
   "signedUpAt": "2026-12-23T09:00:00Z", "dateOfBirth": "1990-05-14", "gender": "MALE", "idNumber": null,
   "approvedAt": null, "vehicleType": null, "vehicleModel": null, "vehicleColor": null, "plateNumber": null,
-  "online": false, "completedTrips": 0, "profileImage": null }
+  "online": false, "completedTrips": 0, "profileImage": null, "commissionOwed": 0, "flagged": false, "flagReason": null }
 ```
 
 `GET /admin/overview` (backend) returns `driversWaitingForApproval`, `driversOnline`, `ridesToday`, `ridesSearching`,
-`ridesUnderWay`, `passengers`.
+`ridesUnderWay`, `passengers`, `paymentsToCheck`, `driversFlagged`.
+
+## Commission payments (desktop admin app, Payments screen and the driver's page)
+
+Every payment is approved by Tin HQ; each approval issues a receipt (`TR-PAY-000123`, PDF) that is never changed or
+deleted. Flagging is automatic (docs/api/driver.md, Commission and the flag); Tin HQ can also flag or clear by hand.
+
+| Method | Path | Query / body | Returns |
+|--------|------|--------------|---------|
+| GET | `/admin/payments` | `status` = `pending` \| `approved` \| `rejected` \| `all`, `page`, `size` | `{ items: [AdminPayment], … }`, newest first |
+| POST | `/admin/payments/{id}/approve` | `{ amount }` received (left out: what the driver entered) | `AdminPayment` with `receiptNumber`; 409 if already checked |
+| POST | `/admin/payments/{id}/reject` | `{ reason }` (shown to the driver) | `AdminPayment` |
+| POST | `/admin/payments/{id}/reverse` | `{ reason }` | the reversal `AdminPayment` (negative amount, own receipt); 409 if already reversed |
+| GET | `/admin/drivers/{id}/commission` | | `{ owed, credit, limit, flagged, flaggedManually, flagReason, flaggedAt, payments: [AdminPayment], flagHistory: [{ flagged, reason, by, owed, at }] }` |
+| POST | `/admin/drivers/{id}/payments` | `{ amount, note }`: cash at the office | `AdminPayment`, approved and receipted at once |
+| POST | `/admin/drivers/{id}/flag` \| `unflag` | `{ reason }` | the driver's commission, as above |
+
+```jsonc
+// AdminPayment: method BANK_TRANSFER | CASH | REVERSAL; status PENDING | APPROVED | REJECTED.
+// proofUrl (the driver's bank receipt) and receiptUrl (the Tin Ride PDF) open without a login for a day.
+{ "id": "…", "driverId": "…", "driverName": "Ibrahim Yakubu", "driverPhone": "+234…", "driverIdNumber": "TR-JOS-00012",
+  "method": "BANK_TRANSFER", "status": "PENDING", "claimedAmount": 5200, "amount": null, "driverOwes": 5200,
+  "proofUrl": "…/files/proofs/…?e=…&s=…", "proofType": "image/jpeg", "createdAt": "…", "reviewedAt": null,
+  "reviewedBy": null, "rejectReason": null, "note": null, "receiptNumber": null, "receiptUrl": null, "reversed": false }
+```
 
 ## Fares (desktop admin app, Fares screen)
 

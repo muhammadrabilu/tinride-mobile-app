@@ -137,8 +137,8 @@ Fares are computed by the server; the app shows what the server returns.
 | 36 | Driver active trip | ✅ matches the SVG (to pickup); Google map with pickup, drop-off, route and your position; turn-by-turn and the speed limit not yet | `DriverTripScreen` |
 | 37 | Driver trips | ✅ matches the SVG; Trips tab | `DriverTripsScreen` |
 | 38 | Driver ID card | ✅ matches the SVG; from "My ID card" | `DriverIdScreen` |
-| 39 | Driver earnings | ✅ matches the SVG; Earnings tab | `DriverEarningsScreen` |
-| 40 | Commission | ✅ matches the SVG; the design's "Preview: flagged state" control left out | `CommissionScreen` |
+| 39 | Driver earnings | ✅ matches the SVG; Earnings tab; served by the backend (`/driver/earnings`) | `DriverEarningsScreen` |
+| 40 | Commission | ✅ matches the SVG; the design's "Preview: flagged state" control left out (the real flag shows instead); added below the design: rejected-receipt reason and "Your receipts" (PDFs) | `CommissionScreen` |
 | 41 | Admin: Aika dispatch | ✅ matches the SVG on the phone (admin bar); Drivers, Alerts and Support point to the desktop app | `AdminAikaScreen` |
 
 ## Not in the spec yet
