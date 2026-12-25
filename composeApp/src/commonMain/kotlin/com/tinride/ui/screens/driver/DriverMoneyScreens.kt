@@ -1,5 +1,7 @@
 package com.tinride.ui.screens.driver
 
+import com.tinride.ui.screens.trip.TripDetailsScreenDestination
+
 import com.tinride.data.repositories.DriverRepository
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -32,6 +34,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -118,6 +121,8 @@ class DriverWorkViewModel(private val work: DriverWorkRepository, private val dr
     val trip = work.trip
     val busy = work.busy
     fun loadTrips(filter: String) { viewModelScope.launch { work.loadTrips(filter) } }
+    fun loadMoreTrips(filter: String) { viewModelScope.launch { work.loadMoreTrips(filter) } }
+    suspend fun refreshTrips(filter: String) = work.loadTrips(filter)
     fun loadEarnings(period: String) { viewModelScope.launch { work.loadEarnings(period) } }
     fun loadCommission() { viewModelScope.launch { work.loadCommission() } }
     fun loadIdCard() { viewModelScope.launch { work.loadIdCard() } }
@@ -138,10 +143,24 @@ fun DriverTripsScreen(navController: NavController, viewModel: DriverWorkViewMod
     var filter by rememberSaveable { mutableStateOf("all") }
     val all by viewModel.trips.collectAsStateWithLifecycle()
     LaunchedEffect(filter) { viewModel.loadTrips(filter) }
+    // Back from a trip (or the app): the list may have a new one
+    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) { viewModel.loadTrips(filter) }
     val state = all[filter]
     val data = (state as? UIResponse.Success)?.data ?: (all["all"] as? UIResponse.Success)?.data
+    val scroll = rememberScrollState()
+    // Near the end: the next 30
+    LaunchedEffect(scroll.value >= scroll.maxValue - 600, filter, data?.items?.size) {
+        if (scroll.maxValue > 0 && scroll.value >= scroll.maxValue - 600) viewModel.loadMoreTrips(filter)
+    }
+    var refreshing by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
 
-    Column(Modifier.fillMaxSize().background(White).statusBarsPadding().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
+    androidx.compose.material3.pulltorefresh.PullToRefreshBox(
+        isRefreshing = refreshing,
+        onRefresh = { scope.launch { refreshing = true; viewModel.refreshTrips(filter); refreshing = false } },
+        modifier = Modifier.fillMaxSize().background(White),
+    ) {
+    Column(Modifier.fillMaxSize().background(White).statusBarsPadding().verticalScroll(scroll).padding(horizontal = 20.dp)) {
         Box(Modifier.fillMaxWidth().height(65.dp)) {
             Text("Trips", style = ds(22f, 800, -0.5f), modifier = Modifier.baselineAt(baseline = 48.dp))
             Row(
@@ -176,12 +195,14 @@ fun DriverTripsScreen(navController: NavController, viewModel: DriverWorkViewMod
                             modifier = Modifier.paddingFromBaseline(top = if (last == null) 24.dp else 28.dp, bottom = 11.dp))
                         last = day
                     } else Spacer(Modifier.height(8.dp))
-                    TripCard(item)
+                    TripCard(item) { navController.navigate(TripDetailsScreenDestination(item.id, driverSide = true)) }
                 }
+                if (state.data?.hasMore == true) Text("Loading more…", style = ds(12f, 600), color = Muted, modifier = Modifier.padding(top = 16.dp))
             }
             else -> Unit
         }
         Spacer(Modifier.height(24.dp))
+    }
     }
 }
 
@@ -193,9 +214,9 @@ private fun WeekStat(label: String, value: String?, x: Dp) {
 
 /** A trip (design: 350 × 74, r18; 52 × 44 vehicle tile; fare and status on the right). */
 @Composable
-private fun TripCard(item: ActivityItem) {
+private fun TripCard(item: ActivityItem, onClick: () -> Unit) {
     val shape = RoundedCornerShape(18.dp)
-    Box(Modifier.fillMaxWidth().height(74.dp).clip(shape).background(White).border(1.dp, Line, shape).padding(horizontal = 15.dp)) {
+    Box(Modifier.fillMaxWidth().height(74.dp).clip(shape).background(White).border(1.dp, Line, shape).clickable(onClick = onClick).padding(horizontal = 15.dp)) {
         Box(Modifier.at(y = 15.dp).size(52.dp, 44.dp).clip(RoundedCornerShape(13.dp)).background(CardFill), contentAlignment = Alignment.Center) {
             VehicleImage(item.vehicleType ?: Vehicle.KEKE, Modifier.size(42.dp, 25.dp), dark = false)
         }

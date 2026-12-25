@@ -37,3 +37,34 @@ data class ScheduledRide(
     val repeat: String = "ONCE",
     val goAndCome: Boolean = false,
 )
+
+/**
+ * One finished trip (GET /driver/trips/{id}, /rides/{id}/details). Times are epoch ms. [tripFare] booked, [waitingFee]
+ * added by waiting, [total] paid (null when cancelled); [commission] and [kept] only for drivers. [person]: the driver
+ * for passengers, the passenger ("Amina M.") for drivers; [vehicleDetails] the driver's car, for passengers.
+ */
+@Serializable
+data class TripDetails(
+    val id: String = "",
+    val status: String = "",
+    val pickup: Place? = null,
+    val dropoff: Place? = null,
+    val vehicle: String? = null,
+    val goAndCome: Boolean = false,
+    val requestedAt: Long = 0,
+    val startedAt: Long? = null,
+    val endedAt: Long? = null,
+    val distanceKm: Double? = null,
+    val durationMin: Int? = null,
+    val tripFare: Long = 0,
+    val waitingFee: Long = 0,
+    val total: Long? = null,
+    val commission: Long? = null,
+    val kept: Long? = null,
+    val cancelReason: String? = null,
+    val person: String? = null,
+    val vehicleDetails: String? = null,
+    val route: String? = null,
+) {
+    val vehicleType: Vehicle? get() = Vehicle.from(vehicle)
+}

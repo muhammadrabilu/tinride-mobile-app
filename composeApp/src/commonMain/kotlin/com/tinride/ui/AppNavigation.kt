@@ -201,6 +201,10 @@ fun AppNavHost(navController: NavHostController, modifier: Modifier = Modifier) 
         // Passenger booking: Places → Book → Live Trip ⇄ Scan driver ID
         composable<PlacesScreenDestination> { PlacesScreen(navController) }
         composable<BookScreenDestination> { BookScreen(navController) }
+        composable<com.tinride.ui.screens.trip.TripDetailsScreenDestination> {
+            val route: com.tinride.ui.screens.trip.TripDetailsScreenDestination = it.toRoute()
+            com.tinride.ui.screens.trip.TripDetailsScreen(navController, route.rideId, route.driverSide)
+        }
         composable<TripScreenDestination> {
             val route: TripScreenDestination = it.toRoute()
             TripScreen(navController, route.rideId)

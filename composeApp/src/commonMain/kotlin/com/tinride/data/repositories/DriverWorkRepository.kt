@@ -1,5 +1,7 @@
 package com.tinride.data.repositories
 
+import com.tinride.core.util.AppToast
+
 import com.tinride.core.di.HttpClientAuth
 import com.tinride.core.util.networkErrorMessage
 import com.tinride.shared.core.util.UIResponse
@@ -62,13 +64,42 @@ class DriverWorkRepository(@HttpClientAuth private val httpClient: HttpClient) {
     /** A trip step, receipt upload or services change is being sent. */
     val busy: StateFlow<Boolean> = _busy.asStateFlow()
 
+    /** The first page of [filter] again (on opening, pull to refresh, after a trip). */
     suspend fun loadTrips(filter: String) {
         if (_trips.value[filter] !is UIResponse.Success) _trips.value += filter to UIResponse.Loading(true)
         val result: UIResponse<DriverTrips> = call("load your trips", "Couldn't load your trips.") {
             httpClient.get("/driver/trips") { parameter("filter", filter) }
         }
-        _trips.value += filter to result
+        // A failed refresh keeps the list on screen; the toast says why
+        val shown = _trips.value[filter]
+        if (result is UIResponse.Error && shown is UIResponse.Success) AppToast.showMessage(result.error, isError = true)
+        else _trips.value += filter to result
     }
+
+    private val loadingMore = mutableSetOf<String>()
+
+    /** The next page of [filter], added below what's shown. */
+    suspend fun loadMoreTrips(filter: String) {
+        val shown = (_trips.value[filter] as? UIResponse.Success)?.data ?: return
+        if (!shown.hasMore || !loadingMore.add(filter)) return
+        try {
+            val result: UIResponse<DriverTrips> = call("load more trips", "Couldn't load more trips.") {
+                httpClient.get("/driver/trips") { parameter("filter", filter); parameter("page", shown.page + 1) }
+            }
+            when (result) {
+                is UIResponse.Success -> result.data?.let { next ->
+                    _trips.value += filter to UIResponse.Success(next.copy(items = (shown.items + next.items).distinctBy { it.id }))
+                }
+                is UIResponse.Error -> AppToast.showMessage(result.error, isError = true)
+                else -> Unit
+            }
+        } finally {
+            loadingMore.remove(filter)
+        }
+    }
+
+    suspend fun tripDetails(rideId: String): UIResponse<com.tinride.shared.data.local.model.TripDetails> =
+        call("load this trip", "Couldn't load this trip.") { httpClient.get("/driver/trips/$rideId") }
 
     suspend fun loadEarnings(period: String) {
         if (_earnings.value[period] !is UIResponse.Success) _earnings.value += period to UIResponse.Loading(true)

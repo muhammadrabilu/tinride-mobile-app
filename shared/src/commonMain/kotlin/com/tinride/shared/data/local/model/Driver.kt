@@ -50,6 +50,9 @@ data class DriverTrips(
     val weekDistanceKm: Double? = null,
     val rating: Double? = null,
     val items: List<ActivityItem> = emptyList(),
+    /** Pages of 30; [hasMore]: scroll for the next. */
+    val page: Int = 0,
+    val hasMore: Boolean = false,
 )
 
 /** Earnings (39) for today, this week or this month. */

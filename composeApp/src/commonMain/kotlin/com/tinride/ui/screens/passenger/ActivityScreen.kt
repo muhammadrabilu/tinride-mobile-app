@@ -27,6 +27,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -82,6 +84,15 @@ class ActivityViewModel(private val activity: ActivityRepository, private val ri
         viewModelScope.launch { activity.load(tab) }
         viewModelScope.launch { rides.loadActive() }
     }
+
+    fun loadMore(tab: String) {
+        viewModelScope.launch { activity.loadMore(tab) }
+    }
+
+    suspend fun refresh(tab: String) {
+        activity.load(tab)
+        rides.loadActive()
+    }
 }
 
 private val TABS = listOf("trips" to "Trips", "aika" to "Aika", "scheduled" to "Scheduled", "receipts" to "Receipts")
@@ -96,9 +107,24 @@ fun ActivityScreen(navController: NavController, viewModel: ActivityViewModel = 
     val items by viewModel.items.collectAsStateWithLifecycle()
     val active by viewModel.active.collectAsStateWithLifecycle()
     LaunchedEffect(tab) { viewModel.load(tab) }
+    // Back from a trip (or the app): the ride that just ended moves from "In progress" to the list
+    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) { viewModel.load(tab) }
     val state = items[tab]
+    val scroll = rememberScrollState()
+    val count = (state as? UIResponse.Success)?.data?.size
+    // Near the end: the next 30
+    LaunchedEffect(scroll.value >= scroll.maxValue - 600, tab, count) {
+        if (scroll.maxValue > 0 && scroll.value >= scroll.maxValue - 600) viewModel.loadMore(tab)
+    }
+    var refreshing by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
 
-    Column(Modifier.fillMaxSize().background(White).statusBarsPadding().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
+    androidx.compose.material3.pulltorefresh.PullToRefreshBox(
+        isRefreshing = refreshing,
+        onRefresh = { scope.launch { refreshing = true; viewModel.refresh(tab); refreshing = false } },
+        modifier = Modifier.fillMaxSize().background(White),
+    ) {
+    Column(Modifier.fillMaxSize().background(White).statusBarsPadding().verticalScroll(scroll).padding(horizontal = 20.dp)) {
         Box(Modifier.fillMaxWidth().height(66.dp)) {
             Text("Activity", style = ds(22f, 800, -0.5f), modifier = Modifier.baselineAt(baseline = 48.5.dp))
             Row(
@@ -137,12 +163,15 @@ fun ActivityScreen(navController: NavController, viewModel: ActivityViewModel = 
                     } else {
                         Spacer(Modifier.height(10.dp))
                     }
-                    ActivityCard(item)
+                    ActivityCard(item) {
+                        if (tab == "trips") navController.navigate(com.tinride.ui.screens.trip.TripDetailsScreenDestination(item.id))
+                    }
                 }
             }
             else -> Unit
         }
         Spacer(Modifier.height(24.dp))
+    }
     }
 }
 
@@ -178,9 +207,9 @@ private fun InProgressCard(ride: Ride, modifier: Modifier, onClick: () -> Unit) 
 
 /** One activity (design: white 350 × 74, r18, line; 52 × 44 vehicle tile; amount and status on the right). */
 @Composable
-private fun ActivityCard(item: ActivityItem) {
+private fun ActivityCard(item: ActivityItem, onClick: () -> Unit) {
     val shape = RoundedCornerShape(18.dp)
-    Box(Modifier.fillMaxWidth().height(74.dp).clip(shape).background(White).border(1.dp, Line, shape).padding(horizontal = 15.dp)) {
+    Box(Modifier.fillMaxWidth().height(74.dp).clip(shape).background(White).border(1.dp, Line, shape).clickable(onClick = onClick).padding(horizontal = 15.dp)) {
         Box(Modifier.padding(top = 15.dp).size(52.dp, 44.dp).clip(RoundedCornerShape(13.dp)).background(CardFill), contentAlignment = Alignment.Center) {
             VehicleImage(item.vehicleType ?: Vehicle.CAR, Modifier.size(width = 42.dp, height = 25.dp), dark = false)
         }
