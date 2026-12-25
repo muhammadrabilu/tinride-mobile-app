@@ -119,7 +119,8 @@ Fares are computed by the server; the app shows what the server returns.
 | 18 | Activity | ✅ matches the SVG; Activity tab; Trips served by the backend, 30 a page, pull to refresh, tap for Trip details | `ActivityScreen` |
 | 19 | Places | ✅ matches the SVG except the GPS "Current location" (no location yet) | `PlacesScreen` |
 | 20 | Book a ride | ✅ matches the SVG; Google map with pickup, drop-off and the road route; Schedule → 22 not yet | `BookScreen` |
-| 21 | Settings | ✅ matches the SVG; calendar sync, data download, account deletion and devices say coming soon | `SettingsScreen` |
+| 21 | Settings | ✅ matches the SVG; Delete my account opens the delete screen; calendar sync, data download and devices say coming soon | `SettingsScreen` |
+| — | Delete my account | not in the designs: what happens, a code to confirm, the red button (`ButtonStyle.Danger`); from Settings and the park account | `DeleteAccountScreen` |
 | 22 | Schedule | ✅ matches the SVG; any day and time at least 30 min ahead (the hours note says so) | `ScheduleScreen` |
 | 23 | Aika errand | ✅ matches the SVG; Package selects the Delivery job; added items list below the field (not drawn) | `ErrandScreen` |
 | 24 | Choose your Aika | ✅ matches the SVG; photos from the server (initials until then) | `AikaPickScreen` |

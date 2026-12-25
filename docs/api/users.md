@@ -8,6 +8,21 @@ Your own profile (design 29). Every request needs the access token.
 | PUT | `/users/me` | any of `{ name, avatar, email, state, localGovernment }` | the updated `User` |
 | POST | `/users/me/photo` | multipart `file`: JPEG or PNG, up to 10 MB (from the gallery or the camera) | the updated `User` |
 | DELETE | `/users/me/photo` | | the updated `User` |
+| POST | `/users/me/delete/code` | `{ channel: "WHATSAPP" \| "SMS" }` | `{ resentCount, sentBy }` like `/auth/login`; 409 with the reason when it can't be deleted, 403 for admins |
+| POST | `/users/me/delete` | `{ code }` | none; `message` "Your account was deleted." |
+
+## Deleting an account
+
+At once, no grace period. Only the basic personal data goes: name, phone number, email, photo (and state and area).
+The number and email are then free to sign up again as a **new** account. The account stays, anonymised, so its rides,
+driver or park profile and commission receipts are kept as they are; other people and HQ see it as "Deleted user". Its
+logins end (refresh refused) and its phones get the silent `account_stopped` push.
+
+Refused (409) while a ride is in progress, while a driver owes commission ("You owe ₦143 in commission. Pay it on the
+Commission screen first…") or has a payment waiting for HQ's check; admins can't delete their own account (403).
+
+Without the app: the web page **`/delete-account`** (for the Play Console's data-safety form) does the same by phone
+number, through `POST /account/delete/code { phoneNumber, channel }` and `POST /account/delete { phoneNumber, code }`.
 
 - **PUT changes only the fields sent.** `avatar` is `"bear" | "rabbit" | "fox" | "panda" | "cat"` or `null` (initials);
   `email` may be `null` to clear it. The app's Save profile sends `{ name, avatar }`.
