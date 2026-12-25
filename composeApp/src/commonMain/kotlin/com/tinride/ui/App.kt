@@ -1,5 +1,14 @@
 package com.tinride.ui
 
+import kotlinx.coroutines.flow.first
+import androidx.compose.runtime.snapshotFlow
+import com.tinride.ui.screens.trip.TripScreenDestination
+import com.tinride.ui.screens.home.HomeScreenDestination
+import com.tinride.ui.screens.auth.AuthMediatorDestination
+import com.tinride.core.util.AppToast
+import com.tinride.data.local.model.AppPreferences
+import com.tinride.data.repositories.PushRepository
+import com.tinride.core.push.PushEvents
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.padding
@@ -46,6 +55,42 @@ fun App() {
         val authRepository = koinInject<AuthRepository>()
         val appVersionRepository = koinInject<AppVersionRepository>()
         val user by currentUser.user.collectAsState()
+
+        // Push notifications: this phone's token on the backend while someone is logged in (again when the token or
+        // the Profile "Ride notifications" switch changes)
+        val pushRepository = koinInject<PushRepository>()
+        val rideUpdates by koinInject<AppPreferences>().rideNotifications.value.collectAsState()
+        val pushToken by PushEvents.token.collectAsState()
+        LaunchedEffect(user.id, pushToken, rideUpdates) {
+            val token = pushToken
+            if (token != null && user.id != null && currentUser.isLogin()) pushRepository.register(token, rideUpdates)
+        }
+        // A tapped notification opens its screen, once the app has finished starting (past the splash)
+        LaunchedEffect(Unit) {
+            PushEvents.taps.collect { tap ->
+                snapshotFlow { navController.currentBackStackEntry?.destination }
+                    .first { it != null && !it.hasRoute(AuthMediatorDestination::class) }
+                if (currentUser.isLogin()) {
+                    val ride = tap.rideId
+                    if (tap.type == "trip_update" && ride != null) navController.navigate(TripScreenDestination(ride))
+                    else navController.navigateToTab(HomeScreenDestination)
+                }
+                PushEvents.tapHandled()
+            }
+        }
+        // Pushes while the app is open: a request takes the driver to Home (its card rings there); trip updates show
+        // as a message instead of a notification
+        LaunchedEffect(Unit) {
+            PushEvents.received.collect { push ->
+                if (push.type == "ride_request") {
+                    if (navController.currentBackStackEntry?.destination?.hasRoute(HomeScreenDestination::class) != true) {
+                        navController.navigateToTab(HomeScreenDestination)
+                    }
+                } else {
+                    AppToast.showMessage(listOfNotNull(push.title, push.body).joinToString(". "))
+                }
+            }
+        }
         val role = user.userRole
 
         // minBuild can be raised while the app is in the background

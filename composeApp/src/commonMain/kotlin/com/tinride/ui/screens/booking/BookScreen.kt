@@ -1,5 +1,8 @@
 package com.tinride.ui.screens.booking
 
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+import com.tinride.ui.screens.component.rememberNotificationPermission
 import com.tinride.ui.screens.component.routeContent
 import com.tinride.ui.screens.component.TinMap
 import androidx.compose.foundation.background
@@ -92,6 +95,8 @@ fun BookScreen(navController: NavController, viewModel: BookViewModel = koinView
     val draft by viewModel.draft.collectAsStateWithLifecycle()
     val estimate by viewModel.estimate.collectAsStateWithLifecycle()
     val booking by viewModel.booking.collectAsStateWithLifecycle()
+    val notificationPermission = rememberNotificationPermission()
+    val scope = rememberCoroutineScope()
     var mode by rememberSaveable { mutableStateOf(if (draft.goAndCome) BookMode.GoAndCome else BookMode.Now) }
     var chosen by rememberSaveable { mutableStateOf(draft.vehicle ?: Vehicle.CAR) }
 
@@ -120,7 +125,13 @@ fun BookScreen(navController: NavController, viewModel: BookViewModel = koinView
         },
         onChoose = { chosen = it },
         onRetry = { viewModel.estimate(goAndCome = mode == BookMode.GoAndCome) },
-        onBook = { option -> viewModel.book(chosen, mode == BookMode.GoAndCome, option.fare) },
+        onBook = { option ->
+            // Notifications tell the passenger when the driver accepts, arrives and finishes, also with the app closed
+            scope.launch {
+                notificationPermission.request()
+                viewModel.book(chosen, mode == BookMode.GoAndCome, option.fare)
+            }
+        },
     )
 }
 

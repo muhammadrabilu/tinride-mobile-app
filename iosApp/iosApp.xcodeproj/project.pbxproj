@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		52A4A11F30DE87BB0061B365 /* FirebaseCore in Frameworks */ = {isa = PBXBuildFile; productRef = 52A4A11E30DE87BB0061B365 /* FirebaseCore */; };
+		52A4A12130DE87CE0061B365 /* FirebaseMessaging in Frameworks */ = {isa = PBXBuildFile; productRef = 52A4A12030DE87CE0061B365 /* FirebaseMessaging */; };
 		A1000000000000000000F001 /* GoogleMaps in Frameworks */ = {isa = PBXBuildFile; productRef = A1000000000000000000F003 /* GoogleMaps */; };
 /* End PBXBuildFile section */
 
@@ -15,7 +17,7 @@
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
-		A10000000000000000000002 /* PBXFileSystemSynchronizedBuildFileExceptionSet */ = {
+		A10000000000000000000002 /* Exceptions for "iosApp" folder in "iosApp" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Info.plist,
@@ -28,21 +30,13 @@
 		A10000000000000000000003 /* iosApp */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
-				A10000000000000000000002 /* PBXFileSystemSynchronizedBuildFileExceptionSet */,
-			);
-			explicitFileTypes = {
-			};
-			explicitFolders = (
+				A10000000000000000000002 /* Exceptions for "iosApp" folder in "iosApp" target */,
 			);
 			path = iosApp;
 			sourceTree = "<group>";
 		};
 		A10000000000000000000004 /* Configuration */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			explicitFileTypes = {
-			};
-			explicitFolders = (
-			);
 			path = Configuration;
 			sourceTree = "<group>";
 		};
@@ -53,6 +47,8 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				52A4A12130DE87CE0061B365 /* FirebaseMessaging in Frameworks */,
+				52A4A11F30DE87BB0061B365 /* FirebaseCore in Frameworks */,
 				A1000000000000000000F001 /* GoogleMaps in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -60,6 +56,13 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		52A4A11D30DE87BB0061B365 /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
 		A10000000000000000000006 /* Products */ = {
 			isa = PBXGroup;
 			children = (
@@ -73,6 +76,7 @@
 			children = (
 				A10000000000000000000004 /* Configuration */,
 				A10000000000000000000003 /* iosApp */,
+				52A4A11D30DE87BB0061B365 /* Frameworks */,
 				A10000000000000000000006 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -99,6 +103,8 @@
 			name = iosApp;
 			packageProductDependencies = (
 				A1000000000000000000F003 /* GoogleMaps */,
+				52A4A11E30DE87BB0061B365 /* FirebaseCore */,
+				52A4A12030DE87CE0061B365 /* FirebaseMessaging */,
 			);
 			productName = iosApp;
 			productReference = A10000000000000000000001 /* Tinride.app */;
@@ -130,6 +136,7 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				A1000000000000000000F002 /* XCRemoteSwiftPackageReference "ios-maps-sdk" */,
+				A1000000000000000000F012 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = A10000000000000000000006 /* Products */;
@@ -253,6 +260,7 @@
 				ARCHS = arm64;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = iosApp/iosApp.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_ASSET_PATHS = "\"iosApp/Preview Content\"";
@@ -287,6 +295,7 @@
 				ARCHS = arm64;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = iosApp/iosApp.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_ASSET_PATHS = "\"iosApp/Preview Content\"";
@@ -347,9 +356,27 @@
 				minimumVersion = 10.15.0;
 			};
 		};
+		A1000000000000000000F012 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/firebase/firebase-ios-sdk";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 13.3.0;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
+		52A4A11E30DE87BB0061B365 /* FirebaseCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A1000000000000000000F012 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseCore;
+		};
+		52A4A12030DE87CE0061B365 /* FirebaseMessaging */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A1000000000000000000F012 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseMessaging;
+		};
 		A1000000000000000000F003 /* GoogleMaps */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = A1000000000000000000F002 /* XCRemoteSwiftPackageReference "ios-maps-sdk" */;

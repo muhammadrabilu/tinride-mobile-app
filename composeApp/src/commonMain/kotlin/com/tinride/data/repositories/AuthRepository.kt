@@ -1,5 +1,6 @@
 package com.tinride.data.repositories
 
+import com.tinride.core.push.PushEvents
 import com.tinride.core.di.HttpClientAuth
 import com.tinride.core.di.HttpClientNoAuth
 import com.tinride.core.util.networkErrorMessage
@@ -39,6 +40,7 @@ class AuthRepository(
     @HttpClientAuth private val authHttpClient: HttpClient,
     private val currentUser: CurrentUser,
     private val database: AppDatabase,
+    private val push: PushRepository,
 ) {
     private val _sendCode = MutableStateFlow<UIResponse<Long>>(UIResponse.Loading(false))
     val sendCode: StateFlow<UIResponse<Long>> = _sendCode.asStateFlow()
@@ -143,6 +145,8 @@ class AuthRepository(
 
     /** Ends the session on the server (best effort) and clears everything this account left on the phone. */
     suspend fun logout() {
+        // This phone stops getting this account's notifications (before the session, which the call needs, ends)
+        PushEvents.token.value?.let { push.unregister(it) }
         try {
             authHttpClient.post("/auth/logout")
         } catch (e: Exception) {

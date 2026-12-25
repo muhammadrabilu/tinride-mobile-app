@@ -29,3 +29,6 @@ composeApp/release/
 
 # iOS keys (Google Maps); see iosApp/Configuration/Config.xcconfig
 iosApp/Configuration/Secrets.xcconfig
+
+# Secrets that belong to the backend (e.g. a FIREBASE_CREDENTIALS pasted here by mistake)
+.env

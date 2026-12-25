@@ -10,6 +10,8 @@ plugins {
     alias(libs.plugins.ksp)
     alias(libs.plugins.jetbrains.kotlin.serialization)
     alias(libs.plugins.androidx.room)
+    // Reads composeApp/google-services.json (Firebase; not committed)
+    alias(libs.plugins.googleServices)
 }
 
 kotlin {
@@ -42,6 +44,9 @@ kotlin {
             // Google maps and the phone's location (the iOS app uses Google's Maps SDK through Swift)
             implementation(libs.maps.compose)
             implementation(libs.play.services.location)
+            // Push notifications
+            implementation(project.dependencies.platform(libs.firebase.bom))
+            implementation(libs.firebase.messaging)
         }
 
         iosMain.dependencies {
@@ -95,6 +100,7 @@ kotlin {
             api(libs.moko.permissions)
             api(libs.moko.permissions.compose)
             implementation(libs.moko.permissions.location)
+            implementation(libs.moko.permissions.notifications)
             implementation(libs.filekit.dialogs.compose)
             implementation(libs.kotlinx.datetime)
         }

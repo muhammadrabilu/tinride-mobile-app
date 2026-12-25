@@ -1,5 +1,8 @@
 package com.tinride.ui.screens.home
 
+import com.tinride.core.push.alertRideRequest
+import com.tinride.core.push.PushEvents
+import com.tinride.ui.screens.component.rememberNotificationPermission
 import androidx.compose.runtime.rememberCoroutineScope
 import com.tinride.ui.screens.component.rememberLocationPermission
 import com.tinride.ui.screens.driver.DriverProgressScreenDestination
@@ -133,10 +136,25 @@ fun DriverHome(navController: NavController, user: User, viewModel: DriverHomeVi
     val soon: (String) -> Unit = { AppToast.showMessage("$it is coming soon.") }
     val online = summary?.online == true
     val locationPermission = rememberLocationPermission()
+    val notificationPermission = rememberNotificationPermission()
     val scope = rememberCoroutineScope()
-    // Going online asks for location (offered the nearest rides; the passenger sees the car). Refused, the driver is
-    // still online, just not ranked by distance.
-    val goOnline: () -> Unit = { scope.launch { locationPermission.request(); viewModel.setOnline(true) } }
+    // Going online asks for location (offered the nearest rides; the passenger sees the car) and notifications
+    // (requests ring with the app closed). Refused, the driver is still online: not ranked by distance, or only
+    // getting requests with the app open.
+    val goOnline: () -> Unit = {
+        scope.launch {
+            locationPermission.request()
+            if (!notificationPermission.request()) {
+                AppToast.showMessage("Notifications are off: you'll only get ride requests while Tin Ride is open.")
+            }
+            viewModel.setOnline(true)
+        }
+    }
+    // A request pushed while Home is open: fetch it now, not at the next poll; ring when a new one shows
+    LaunchedEffect(Unit) {
+        PushEvents.received.collect { if (it.type == "ride_request") viewModel.refresh() }
+    }
+    LaunchedEffect(request?.id) { if (request != null) alertRideRequest() }
     LightStatusBarIcons()
 
     LaunchedEffect(online) {
