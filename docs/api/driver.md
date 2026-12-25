@@ -28,8 +28,9 @@ Polling stands in for realtime; when a WebSocket exists, push the same `RideRequ
 
 **Dispatch (backend):** one waiting ride is offered to one driver at a time for 20 s (`expiresInSec`), the nearest
 free driver of the ride's vehicle type first (by `POST /driver/location`), then whoever has waited longest. Skipping
-or letting it run out passes it on; it isn't offered to that driver again. Only drivers who polled in the last 30 s
-get offers, so a closed app gets none. Accepting a ride no longer offered to you: 409 "This request is no longer
+or letting it run out passes it on; it isn't offered to that driver again. A ride is also offered the moment it
+needs a driver (booking, a skip, a cancel), with a push (docs/api/notifications.md). Drivers who polled in the last 30 s
+get offers, and so do drivers with notifications on who were in touch within the hour (app in the background). Accepting a ride no longer offered to you: 409 "This request is no longer
 available."
 
 ## Driver work screens (designs 33, 36–40)
