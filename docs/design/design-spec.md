@@ -116,7 +116,7 @@ Fares are computed by the server; the app shows what the server returns.
 | 15 | Routes & fares | ✅ matches the SVG; Routes tab; + adds a route | `ParkRoutesScreen` |
 | 16 | Park account | ✅ matches the SVG with `/park/account` data; reports and invites not yet | `ParkAccountScreen` |
 | 17 | Passenger home | ✅ matches the SVG; Google map centred on you (drawn map without a key); hours pill says 24 hours | `PassengerHome` |
-| 18 | Activity | ✅ matches the SVG; Activity tab | `ActivityScreen` |
+| 18 | Activity | ✅ matches the SVG; Activity tab; Trips served by the backend, 30 a page, pull to refresh, tap for Trip details | `ActivityScreen` |
 | 19 | Places | ✅ matches the SVG except the GPS "Current location" (no location yet) | `PlacesScreen` |
 | 20 | Book a ride | ✅ matches the SVG; Google map with pickup, drop-off and the road route; Schedule → 22 not yet | `BookScreen` |
 | 21 | Settings | ✅ matches the SVG; calendar sync, data download, account deletion and devices say coming soon | `SettingsScreen` |
@@ -135,7 +135,8 @@ Fares are computed by the server; the app shows what the server returns.
 | 34 | Registration progress | ✅ matches the SVG; from "Finish your registration" on Driver Home; step 2 is the office visit (no in-app KYC); shows Tin HQ's reason when rejected or suspended | `DriverProgressScreen` |
 | 35 | Driver home | ✅ matches the SVG with `/driver/*` data | `DriverHome` |
 | 36 | Driver active trip | ✅ matches the SVG (to pickup); Google map with pickup, drop-off, route and your position; turn-by-turn and the speed limit not yet | `DriverTripScreen` |
-| 37 | Driver trips | ✅ matches the SVG; Trips tab | `DriverTripsScreen` |
+| 37 | Driver trips | ✅ matches the SVG; Trips tab; served by the backend, 30 a page, pull to refresh, tap for Trip details; Rating "—" until ratings exist | `DriverTripsScreen` |
+| — | Trip details | not in the designs: built from the design system (map, route, fare breakdown, help) | `TripDetailsScreen` |
 | 38 | Driver ID card | ✅ matches the SVG; from "My ID card" | `DriverIdScreen` |
 | 39 | Driver earnings | ✅ matches the SVG; Earnings tab; served by the backend (`/driver/earnings`) | `DriverEarningsScreen` |
 | 40 | Commission | ✅ matches the SVG; the design's "Preview: flagged state" control left out (the real flag shows instead); added below the design: rejected-receipt reason and "Your receipts" (PDFs) | `CommissionScreen` |

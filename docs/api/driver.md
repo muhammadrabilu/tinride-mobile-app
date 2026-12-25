@@ -37,7 +37,8 @@ available."
 
 | Method | Path | Query / body | Returns |
 |--------|------|--------------|---------|
-| GET | `/driver/trips` | `filter` = `all` \| `completed` \| `cancelled` | `DriverTrips` |
+| GET | `/driver/trips` | `filter` = `all` \| `completed` \| `cancelled`, `page` (30 a page) | `DriverTrips`, newest first |
+| GET | `/driver/trips/{id}` | | `TripDetails` (docs/api/activity.md); 404 for a trip that isn't theirs |
 | GET | `/driver/earnings` | `period` = `today` \| `week` \| `month` | `DriverEarnings` |
 | GET | `/driver/commission` | | `DriverCommission` |
 | POST | `/driver/commission/receipt` | multipart `file` (JPEG, PNG or PDF, ≤ 10 MB), optional `amount` | `DriverCommission` with `receiptPending: true`; 409 while one is still being checked |
@@ -52,8 +53,11 @@ Accepting a request (`/driver/requests/{id}/accept`) should create the `DriverTr
 returns the final fare (with waiting fees). The trip has no PIN: the passenger gives it at pickup.
 
 ```jsonc
-// DriverTrips: items are ActivityItem (docs/api/activity.md) with "person": "Ahmed D."
-{ "weekKept": 5857, "weekTrips": 5, "weekDistanceKm": 26.0, "rating": 4.9, "items": [ … ] }
+// DriverTrips: items are ActivityItem (docs/api/activity.md) with "person": "Ahmed D." and "amount" = what the driver
+// kept (fare − commission; null when cancelled). The week is Monday to now, completed trips only. "rating" is null
+// until ratings exist (the app shows "—"). A ride the driver cancelled (it went to another driver) stays in their list
+// as CANCELLED.
+{ "weekKept": 5857, "weekTrips": 5, "weekDistanceKm": 26.0, "rating": null, "items": [ … ], "page": 0, "hasMore": false }
 
 // DriverEarnings ("days" only for the week, Monday first)
 { "label": "Mon to Sat, 9 to 14 Nov", "kept": 96300, "faresCollected": 110690, "commission": 14390, "jobs": 64,
