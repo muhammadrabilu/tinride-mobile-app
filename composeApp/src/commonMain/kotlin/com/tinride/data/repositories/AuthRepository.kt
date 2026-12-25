@@ -171,6 +171,29 @@ class AuthRepository(
         endSession()
     }
 
+    /** Account deletion, step 1: a code to confirm (POST /users/me/delete/code). Refused with the reason, e.g. commission owed. */
+    suspend fun sendDeleteCode(channel: String): UIResponse<CodeSent> = try {
+        val response = authHttpClient.post("/users/me/delete/code") { setBody(mapOf("channel" to channel)) }
+        if (response.status.isSuccess()) UIResponse.Success(codeSent(response))
+        else UIResponse.Error(response.errorMessageOr("Couldn't send the code. Please try again."))
+    } catch (e: Exception) {
+        UIResponse.Error(networkErrorMessage(e, action = "send the code"))
+    }
+
+    /**
+     * Step 2: deletes the account with the code (POST /users/me/delete), then clears this phone. The server has already
+     * dropped the account's push tokens and ended its logins, so there's no logout call.
+     */
+    suspend fun deleteAccount(code: String): UIResponse<Unit> = try {
+        val response = authHttpClient.post("/users/me/delete") { setBody(mapOf("code" to code)) }
+        if (response.status.isSuccess()) {
+            endSession()
+            UIResponse.Success(Unit)
+        } else UIResponse.Error(response.errorMessageOr("Couldn't delete your account. Please try again."))
+    } catch (e: Exception) {
+        UIResponse.Error(networkErrorMessage(e, action = "delete your account"))
+    }
+
     /** Signed out by the server (SessionEnd) or by the user: nothing of the account stays. */
     suspend fun endSession() {
         currentUser.clearSession()

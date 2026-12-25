@@ -42,6 +42,8 @@ data class AdminDriver(
     val commissionOwed: Long = 0,
     val flagged: Boolean = false,
     val flagReason: String? = null,
+    /** The driver deleted their account: no name or number; trips and payments stay. Can't be undone. */
+    val deleted: Boolean = false,
 )
 
 /**

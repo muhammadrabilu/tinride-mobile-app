@@ -198,12 +198,14 @@ private fun DriverRow(d: AdminDriver, selected: Boolean, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(d.name ?: "–", style = if (selected) MaterialTheme.typography.titleSmall else MaterialTheme.typography.bodyLarge)
+            Text(d.name ?: "–", style = if (selected) MaterialTheme.typography.titleSmall else MaterialTheme.typography.bodyLarge,
+                color = if (d.deleted) Muted else androidx.compose.ui.graphics.Color.Unspecified)
             Text(listOfNotNull(d.phoneNumber, d.idNumber, d.plateNumber).joinToString(" · "),
                 style = MaterialTheme.typography.bodySmall, color = Muted)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            if (d.flagged) Badge("Flagged", Danger) else if (d.commissionOwed > 0) Badge("Owes ${naira(d.commissionOwed)}", Muted)
+            if (d.deleted) Badge("Deleted", Muted)
+            else if (d.flagged) Badge("Flagged", Danger) else if (d.commissionOwed > 0) Badge("Owes ${naira(d.commissionOwed)}", Muted)
             if (d.online) Badge("Online", Success)
         }
     }
@@ -216,6 +218,7 @@ private fun DriverDetails(d: AdminDriver, notice: String?, onAction: (Action) ->
         Badge(humanize(d.status), if (d.status == "APPROVED") Success else if (d.status == "PENDING") Muted else Danger)
         if (d.online) Badge("Online", Success)
         if (d.flagged) Badge("Flagged for commission", Danger)
+        if (d.deleted) Badge("Account deleted", Muted)
     }
     notice?.let { Text(it, color = Success, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(bottom = 8.dp)) }
 

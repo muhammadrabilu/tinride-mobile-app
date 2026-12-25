@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.tinride.shared.ui.icon.TinIcons
 import com.tinride.shared.ui.theme.CardFill
+import com.tinride.shared.ui.theme.Danger
 import com.tinride.shared.ui.theme.DisabledFill
 import com.tinride.shared.ui.theme.DisabledText
 import com.tinride.shared.ui.theme.Ink
@@ -39,13 +40,17 @@ import com.tinride.shared.ui.theme.Line
 import com.tinride.shared.ui.theme.White
 import com.tinride.shared.ui.theme.Yellow
 
-/** The spec's button looks (page 2): Primary yellow, Dark (ink with yellow text), Outline (white with a line). */
-enum class ButtonStyle { Primary, Dark, Outline }
+/**
+ * The spec's button looks (page 2): Primary yellow, Dark (ink with yellow text), Outline (white with a line); Danger
+ * (red with white text) for what can't be undone, like deleting the account.
+ */
+enum class ButtonStyle { Primary, Dark, Outline, Danger }
 
 private fun colorsFor(style: ButtonStyle, enabled: Boolean): Pair<Color, Color> = when {
     !enabled -> DisabledFill to DisabledText
     style == ButtonStyle.Primary -> Yellow to Ink
     style == ButtonStyle.Dark -> Ink to Yellow
+    style == ButtonStyle.Danger -> Danger to White
     else -> White to Ink
 }
 

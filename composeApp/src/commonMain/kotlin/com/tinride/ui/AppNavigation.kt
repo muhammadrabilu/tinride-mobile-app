@@ -221,6 +221,7 @@ fun AppNavHost(navController: NavHostController, modifier: Modifier = Modifier) 
         composable<ParkDetailScreenDestination> { ParkDetailScreen(navController) }
         composable<TicketScreenDestination> { TicketScreen(navController) }
         composable<HelpScreenDestination> { HelpScreen(navController) }
+        composable<com.tinride.ui.screens.profile.DeleteAccountScreenDestination> { com.tinride.ui.screens.profile.DeleteAccountScreen(navController) }
         composable<RideChatScreenDestination> { it.toRoute<RideChatScreenDestination>().let { r -> RideChatScreen(navController, r.rideId, r.driverSide) } }
         composable<ComplaintScreenDestination> { it.toRoute<ComplaintScreenDestination>().let { r -> ComplaintScreen(navController, r.topic, r.rideId) } }
         composable<DriverTripsScreenDestination> { DriverTripsScreen(navController) }

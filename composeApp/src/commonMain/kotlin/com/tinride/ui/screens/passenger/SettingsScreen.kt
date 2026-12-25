@@ -48,7 +48,7 @@ object SettingsScreenDestination
 
 /**
  * Design 21 Settings: calendar, language, privacy, sign-in & security. Switches are saved on the phone
- * (AppPreferences). Not yet: calendar sync itself, data download, account deletion, passwords (sign-in is by code),
+ * (AppPreferences). Delete my account opens DeleteAccountScreen. Not yet: calendar sync itself, data download, passwords (sign-in is by code),
  * the device list. Those rows say so.
  */
 @Composable
@@ -77,7 +77,7 @@ fun SettingsScreen(navController: NavController) {
             ToggleRow("Hide my phone number", "Calls with drivers are masked", prefs.hidePhone)
             ToggleRow("Personalised offers", "Use my trips to suggest deals", prefs.personalisedOffers)
             LinkRow("Download my data") { soon("Downloading your data") }
-            LinkRow("Delete my account") { soon("Deleting your account from the app") }
+            LinkRow("Delete my account") { navController.navigate(com.tinride.ui.screens.profile.DeleteAccountScreenDestination) }
             Label("Sign-in & security", top = 33.dp)
             LinkRow("Change password") { AppToast.showMessage("You sign in with a code, so there's no password to change yet.") }
             ToggleRow("2-step verification", "Code by SMS or WhatsApp at sign-in", prefs.twoStep)

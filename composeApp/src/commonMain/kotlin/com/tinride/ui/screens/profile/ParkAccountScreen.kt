@@ -196,10 +196,13 @@ fun ParkAccountScreen(
 
         // Log out (white 54, r16, line)
         Box(
-            Modifier.padding(top = 14.dp, bottom = 24.dp).fillMaxWidth().height(54.dp).clip(RoundedCornerShape(16.dp)).background(White)
+            Modifier.padding(top = 14.dp, bottom = 12.dp).fillMaxWidth().height(54.dp).clip(RoundedCornerShape(16.dp)).background(White)
                 .border(1.dp, Line, RoundedCornerShape(16.dp)).clickable { confirmLogout = true },
             contentAlignment = Alignment.Center,
         ) { Text("Log out", style = MaterialTheme.typography.titleMedium) }
+        Text("Delete my account", style = MaterialTheme.typography.titleSmall, color = com.tinride.shared.ui.theme.Danger,
+            modifier = Modifier.align(Alignment.CenterHorizontally).padding(bottom = 28.dp)
+                .clickable { navController.navigate(DeleteAccountScreenDestination) }.padding(8.dp))
     }
 
     if (confirmLogout) {
