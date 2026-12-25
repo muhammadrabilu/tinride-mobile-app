@@ -328,7 +328,7 @@ fun CommissionScreen(navController: NavController, viewModel: DriverWorkViewMode
                 val bytes = it.readBytes()
                 if (bytes.size > 10 * 1024 * 1024) { AppToast.showMessage("That file is over 10 MB. Choose a smaller one."); return@launch }
                 viewModel.uploadReceipt(it.name, bytes)?.let { error -> AppToast.showMessage(error, isError = true) }
-                    ?: AppToast.showMessage("Receipt sent. Tin HQ will check it and clear your commission.")
+                    ?: AppToast.showMessage("Receipt sent. Tin HQ will check it and you'll get a notification.")
             }
         }
     }
@@ -350,10 +350,13 @@ fun CommissionScreen(navController: NavController, viewModel: DriverWorkViewMode
                 (state as? UIResponse.Error)?.let { Text(it.error, style = ds(12f, 600), color = Danger, modifier = Modifier.padding(top = 16.dp)) }
                 c?.let {
                     Commission(it)
+                    // One receipt at a time: while Tin HQ checks it, there's nothing to upload
                     AppButton(
-                        "Upload payment receipt", height = 56.dp, radius = 18.dp, textStyle = ds(16f, 800), loading = busy,
-                        modifier = Modifier.padding(top = 33.dp, bottom = designBottom(28.dp)).fillMaxWidth(),
+                        if (it.receiptPending) "Receipt sent" else "Upload payment receipt", height = 56.dp, radius = 18.dp,
+                        textStyle = ds(16f, 800), loading = busy, enabled = !it.receiptPending,
+                        modifier = Modifier.padding(top = 33.dp, bottom = if (it.receipts.isEmpty()) designBottom(28.dp) else 0.dp).fillMaxWidth(),
                     ) { picker.launch() }
+                    if (it.receipts.isNotEmpty()) Receipts(it.receipts)
                 }
             }
         }
@@ -362,7 +365,7 @@ fun CommissionScreen(navController: NavController, viewModel: DriverWorkViewMode
 
 @Composable
 private fun Commission(c: DriverCommission) {
-    val flagged = c.owed >= c.limit
+    val flagged = c.flagged
     val shape = RoundedCornerShape(16.dp)
     val tint = if (flagged) Danger else Yellow
     Row(
@@ -372,8 +375,12 @@ private fun Commission(c: DriverCommission) {
     ) {
         Icon(TinIcons.Warning, null, tint = Ink, modifier = Modifier.size(18.dp))
         Text(
-            if (flagged) "Your account is flagged: unpaid commission reached ${naira(c.limit)}. Pay and upload the receipt to get requests again."
-            else "You will be flagged when unpaid commission reaches ${naira(c.limit)}. ${naira(c.limit - c.owed)} left.",
+            when {
+                flagged && c.flaggedManually -> "Tin HQ flagged your account: ${c.flagReason ?: "call Tin HQ"}. Call Tin HQ to sort it out."
+                flagged -> "Your account is flagged: you owe ${naira(c.owed)}. Pay and upload the receipt to get requests again."
+                c.credit > 0 -> "You paid ${naira(c.credit)} ahead. It covers the commission of your next trips."
+                else -> "You will be flagged when unpaid commission reaches ${naira(c.limit)}. ${naira((c.limit - c.owed).coerceAtLeast(0))} left."
+            },
             style = ds(13f, 700, lineHeight = 17.6f), modifier = Modifier.padding(start = 14.dp, end = 30.dp),
         )
     }
@@ -400,12 +407,40 @@ private fun Commission(c: DriverCommission) {
         )
         Text(listOfNotNull(c.bankName, c.accountNumber).joinToString(" · ").ifEmpty { "Ask Tin HQ for the account" }, style = ds(13f, 800),
             modifier = Modifier.paddingFromBaseline(top = 25.dp))
+        c.accountName?.let { Text(it, style = ds(12f, 600), color = MutedStrong, modifier = Modifier.paddingFromBaseline(top = 18.dp)) }
+    }
+    c.rejectedReason?.takeIf { !c.receiptPending }?.let {
+        Text("Tin HQ couldn't accept your last receipt: $it Send it again.", style = ds(12f, 700, lineHeight = 17f), color = Danger,
+            modifier = Modifier.fillMaxWidth().paddingFromBaseline(top = 28.dp))
     }
     if (c.receiptPending) {
         Text("Receipt sent · waiting for Tin HQ to check it", style = ds(12f, 700), color = MutedStrong, textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth().paddingFromBaseline(top = 28.dp, bottom = 0.dp))
     }
 }
+
+/** Tin Ride receipts for approved payments (not in the design): tap one to open its PDF, to keep or share. */
+@Composable
+private fun Receipts(receipts: List<com.tinride.shared.data.local.model.CommissionReceipt>) {
+    val uri = androidx.compose.ui.platform.LocalUriHandler.current
+    Text("YOUR RECEIPTS", style = ds(12f, 800, 0.5f), color = MutedStrong, modifier = Modifier.paddingFromBaseline(top = 32.dp))
+    receipts.forEachIndexed { i, r ->
+        Box(Modifier.fillMaxWidth().height(53.dp).clickable(enabled = r.url != null) { r.url?.let { runCatching { uri.openUri(it) } } }) {
+            Text(r.number, style = ds(14f, 700), modifier = Modifier.baselineAt(baseline = 25.5.dp))
+            Text(listOfNotNull(r.method, r.issuedAt?.let(::receiptDate)).joinToString(" · "), style = ds(11f, 600), color = MutedStrong,
+                modifier = Modifier.baselineAt(baseline = 39.5.dp))
+            Text(naira(r.amount), style = ds(14f, 700), color = if (r.amount < 0) Danger else Ink,
+                modifier = Modifier.align(Alignment.TopEnd).padding(end = 4.dp).paddingFromBaseline(top = 32.5.dp))
+            if (i < receipts.lastIndex) Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(1.dp).background(Line))
+        }
+    }
+    Box(Modifier.padding(bottom = designBottom(28.dp)))
+}
+
+private fun receiptDate(iso: String): String? = runCatching {
+    val d = Instant.parse(iso).toLocalDateTime(TimeZone.currentSystemDefault()).date
+    "${d.day} ${d.month.name.take(3).lowercase().replaceFirstChar { it.uppercase() }} ${d.year}"
+}.getOrNull()
 
 // ── 38 Driver ID ─────────────────────────────────────────────────────────────────────────────────────────────────
 

@@ -38,7 +38,59 @@ data class AdminDriver(
     val online: Boolean = false,
     val completedTrips: Long = 0,
     val profileImage: String? = null,
+    /** Unpaid commission (naira) and whether they're flagged for it. */
+    val commissionOwed: Long = 0,
+    val flagged: Boolean = false,
+    val flagReason: String? = null,
 )
+
+/**
+ * A commission payment (GET admin/payments). method: BANK_TRANSFER, CASH, REVERSAL; status: PENDING, APPROVED,
+ * REJECTED. Links (proof, receipt) are signed and open in the browser for a day.
+ */
+@Serializable
+data class AdminPayment(
+    val id: String = "",
+    val driverId: String = "",
+    val driverName: String? = null,
+    val driverPhone: String? = null,
+    val driverIdNumber: String? = null,
+    val method: String = "BANK_TRANSFER",
+    val status: String = "PENDING",
+    val claimedAmount: Long? = null,
+    val amount: Long? = null,
+    val driverOwes: Long = 0,
+    val proofUrl: String? = null,
+    val proofType: String? = null,
+    val createdAt: String? = null,
+    val reviewedAt: String? = null,
+    val reviewedBy: String? = null,
+    val rejectReason: String? = null,
+    val note: String? = null,
+    val receiptNumber: String? = null,
+    val receiptUrl: String? = null,
+    val reversed: Boolean = false,
+)
+
+@Serializable
+data class FlagEntry(val flagged: Boolean = false, val reason: String? = null, val by: String? = null, val owed: Long = 0, val at: String? = null)
+
+/** A driver's commission: owed, the flag (by hand or automatic), payments, and when they were flagged or cleared. */
+@Serializable
+data class DriverCommission(
+    val owed: Long = 0,
+    val credit: Long = 0,
+    val limit: Long = 5_000,
+    val flagged: Boolean = false,
+    val flaggedManually: Boolean = false,
+    val flagReason: String? = null,
+    val flaggedAt: String? = null,
+    val payments: List<AdminPayment> = emptyList(),
+    val flagHistory: List<FlagEntry> = emptyList(),
+)
+
+@Serializable
+data class AmountBody(val amount: Long? = null, val note: String? = null)
 
 /** The vehicle as checked at the office (PUT admin/drivers/{id}/vehicle). */
 @Serializable

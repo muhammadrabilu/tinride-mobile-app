@@ -17,6 +17,9 @@ data class DriverSummary(
     /** Unpaid 13% commission; the account is flagged at [commissionLimit]. */
     val commissionOwed: Long? = null,
     val commissionLimit: Long = 5_000,
+    /** Flagged for unpaid commission: can't go online; [flagMessage] says what to do. */
+    val flagged: Boolean = false,
+    val flagMessage: String? = null,
 )
 
 /** A ride offered to the driver ("NEW RIDE REQUEST"). */
@@ -63,6 +66,7 @@ data class DriverEarnings(
     val days: List<DayKept> = emptyList(),
     val commissionOwed: Long? = null,
     val commissionLimit: Long = 5_000,
+    val flagged: Boolean = false,
 )
 
 @Serializable
@@ -76,9 +80,24 @@ data class DriverCommission(
     val recent: List<CommissionLine> = emptyList(),
     val bankName: String? = null,
     val accountNumber: String? = null,
+    val accountName: String? = null,
     /** A receipt was uploaded and is waiting for Tin HQ to check it. */
     val receiptPending: Boolean = false,
+    /** Paid ahead (naira): used up by the next rides' commission. */
+    val credit: Long = 0,
+    /** Flagged (by the system at the limit, or by Tin HQ): no going online until it's cleared. */
+    val flagged: Boolean = false,
+    val flaggedManually: Boolean = false,
+    val flagReason: String? = null,
+    /** The last receipt was rejected and nothing newer was sent: Tin HQ's reason. */
+    val rejectedReason: String? = null,
+    /** Tin Ride receipts for approved payments, newest first. */
+    val receipts: List<CommissionReceipt> = emptyList(),
 )
+
+/** A Tin Ride receipt (TR-PAY-000123); [url] opens the PDF for a day (signed, no login needed). */
+@Serializable
+data class CommissionReceipt(val number: String = "", val amount: Long = 0, val method: String = "", val issuedAt: String? = null, val url: String? = null)
 
 @Serializable
 data class CommissionLine(val title: String = "", val fare: Long = 0, val commission: Long = 0)

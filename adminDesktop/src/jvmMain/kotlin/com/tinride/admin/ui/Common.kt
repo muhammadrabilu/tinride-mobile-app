@@ -55,6 +55,18 @@ fun formatClock(instant: Instant): String = time.format(instant)
 
 fun formatNaira(amount: Double?): String = amount?.let { "₦" + naira.format(it) } ?: "–"
 
+/** ₦5,200; −₦300 for a reversal. */
+fun naira(amount: Long?): String = amount?.let { (if (it < 0) "−₦" else "₦") + naira.format(kotlin.math.abs(it)) } ?: "–"
+
+/** An ISO time from the API as "4 Jan 2027, 10:30". */
+fun formatIso(iso: String?): String = iso?.let { runCatching { dateTime.format(Instant.parse(it)) }.getOrNull() } ?: "–"
+
+/** Opens a link (a receipt PDF, a payment proof) in the computer's browser or viewer. */
+fun openLink(url: String?) {
+    url ?: return
+    runCatching { java.awt.Desktop.getDesktop().browse(java.net.URI(url)) }
+}
+
 // "3 h ago", "2 d ago"
 fun age(epochMs: Long?): String {
     epochMs ?: return "–"

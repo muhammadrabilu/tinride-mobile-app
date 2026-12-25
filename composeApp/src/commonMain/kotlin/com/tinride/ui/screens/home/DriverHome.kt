@@ -71,6 +71,7 @@ import com.tinride.ui.screens.component.UserAvatar
 import com.tinride.shared.ui.icon.TinIcons
 import com.tinride.shared.ui.theme.CardFill
 import com.tinride.shared.ui.theme.DisabledText
+import com.tinride.shared.ui.theme.Danger
 import com.tinride.shared.ui.theme.Ink
 import com.tinride.shared.ui.theme.InkRaised
 import com.tinride.shared.ui.theme.Line
@@ -142,7 +143,12 @@ fun DriverHome(navController: NavController, user: User, viewModel: DriverHomeVi
     // (requests ring with the app closed). Refused, the driver is still online: not ranked by distance, or only
     // getting requests with the app open.
     val goOnline: () -> Unit = {
-        scope.launch {
+        // Flagged for unpaid commission: the server would refuse, so take them where they can pay
+        val current = summary
+        if (current?.flagged == true) {
+            current.flagMessage?.let { AppToast.showMessage(it) }
+            navController.navigate(CommissionScreenDestination)
+        } else scope.launch {
             locationPermission.request()
             if (!notificationPermission.request()) {
                 AppToast.showMessage("Notifications are off: you'll only get ride requests while Tin Ride is open.")
@@ -152,7 +158,7 @@ fun DriverHome(navController: NavController, user: User, viewModel: DriverHomeVi
     }
     // A request pushed while Home is open: fetch it now, not at the next poll; ring when a new one shows
     LaunchedEffect(Unit) {
-        PushEvents.received.collect { if (it.type == "ride_request") viewModel.refresh() }
+        PushEvents.received.collect { if (it.type == "ride_request" || it.type == "commission") viewModel.refresh() }
     }
     LaunchedEffect(request?.id) { if (request != null) alertRideRequest() }
     LightStatusBarIcons()
@@ -202,7 +208,7 @@ fun DriverHome(navController: NavController, user: User, viewModel: DriverHomeVi
                 if (online && r != null) {
                     RequestCard(r, onSkip = { viewModel.skip(r.id) }, onAccept = { viewModel.accept(r.id) })
                 } else {
-                    IdleCard(online, goOnline)
+                    IdleCard(online, summary?.takeIf { it.flagged }?.flagMessage, goOnline)
                 }
                 DriverToolsCard { navController.navigate(DriverToolsScreenDestination) }
             }
@@ -317,10 +323,11 @@ private fun CommissionCard(summary: DriverSummary?, onClick: () -> Unit) {
         Text("${owed?.let { naira(it) } ?: "—"} / ${naira(limit)}", style = bold13,
             modifier = Modifier.align(Alignment.TopEnd).paddingFromBaseline(top = 28.dp))
         Box(Modifier.padding(top = 39.dp).fillMaxWidth().height(10.dp).clip(CircleShape).background(Line)) {
-            Box(Modifier.fillMaxWidth(((owed ?: 0L).toFloat() / limit).coerceIn(0f, 1f)).height(10.dp).clip(CircleShape).background(Yellow))
+            Box(Modifier.fillMaxWidth(((owed ?: 0L).toFloat() / limit).coerceIn(0f, 1f)).height(10.dp).clip(CircleShape)
+                .background(if (summary?.flagged == true) Danger else Yellow))
         }
         Text(
-            "Pay before ${naira(limit)} or your account is flagged.",
+            if (summary?.flagged == true) "Your account is flagged. Tap to pay and upload the receipt." else "Pay before ${naira(limit)} or your account is flagged.",
             style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
             color = MutedStrong,
             modifier = Modifier.paddingFromBaseline(top = 69.dp),
@@ -391,12 +398,19 @@ private fun RouteLine(name: String?, detail: List<String>, baseline: androidx.co
 
 /** No request to show: the same ink frame says why (offline: Go online; online: waiting). Not drawn in the design. */
 @Composable
-private fun IdleCard(online: Boolean, onGoOnline: () -> Unit) {
+private fun IdleCard(online: Boolean, flagMessage: String?, onGoOnline: () -> Unit) {
     val shape = RoundedCornerShape(24.dp)
-    Column(Modifier.fillMaxWidth().clip(shape).background(Ink).border(2.dp, Yellow, shape).padding(18.dp)) {
-        Text(if (online) "RIDE REQUESTS" else "YOU'RE OFFLINE", style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 0.5.sp), color = Yellow)
+    Column(Modifier.fillMaxWidth().clip(shape).background(Ink).border(2.dp, if (flagMessage != null) Danger else Yellow, shape).padding(18.dp)) {
         Text(
-            if (online) "Waiting for ride requests near you." else "Go online whenever you want to get ride requests.",
+            when {
+                flagMessage != null -> "YOU CAN'T TAKE RIDES"
+                online -> "RIDE REQUESTS"
+                else -> "YOU'RE OFFLINE"
+            },
+            style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 0.5.sp), color = if (flagMessage != null) Danger else Yellow,
+        )
+        Text(
+            flagMessage ?: if (online) "Waiting for ride requests near you." else "Go online whenever you want to get ride requests.",
             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
             color = White,
             modifier = Modifier.padding(top = 12.dp),
@@ -405,7 +419,7 @@ private fun IdleCard(online: Boolean, onGoOnline: () -> Unit) {
             Box(
                 Modifier.padding(top = 16.dp).fillMaxWidth().height(54.dp).clip(RoundedCornerShape(16.dp)).background(Yellow).clickable(onClick = onGoOnline),
                 contentAlignment = Alignment.Center,
-            ) { Text("Go online", style = MaterialTheme.typography.titleLarge, color = Ink) }
+            ) { Text(if (flagMessage != null) "Pay commission" else "Go online", style = MaterialTheme.typography.titleLarge, color = Ink) }
         }
     }
 }

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
+import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.DirectionsCar
 import androidx.compose.material.icons.filled.Payments
@@ -32,6 +33,7 @@ import com.tinride.admin.api.AdminApi
 import com.tinride.admin.api.Session
 import com.tinride.admin.ui.drivers.DriversScreen
 import com.tinride.admin.ui.fares.FaresScreen
+import com.tinride.admin.ui.payments.PaymentsScreen
 import com.tinride.admin.ui.login.LoginScreen
 import com.tinride.admin.ui.overview.OverviewScreen
 import com.tinride.shared.ui.theme.AppTheme
@@ -42,6 +44,7 @@ import kotlinx.coroutines.launch
 private enum class Section(val label: String, val icon: ImageVector) {
     OVERVIEW("Overview", Icons.Filled.Dashboard),
     DRIVERS("Drivers", Icons.Filled.DirectionsCar),
+    PAYMENTS("Payments", Icons.AutoMirrored.Filled.ReceiptLong),
     FARES("Fares", Icons.Filled.Payments),
 }
 
@@ -102,6 +105,7 @@ private fun Shell(api: AdminApi, session: Session) {
         when (section) {
             Section.OVERVIEW -> OverviewScreen(ctx)
             Section.DRIVERS -> DriversScreen(ctx)
+            Section.PAYMENTS -> PaymentsScreen(ctx)
             Section.FARES -> FaresScreen(ctx)
         }
     }

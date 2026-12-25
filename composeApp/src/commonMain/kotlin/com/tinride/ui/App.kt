@@ -73,6 +73,7 @@ fun App() {
                 if (currentUser.isLogin()) {
                     val ride = tap.rideId
                     if (tap.type == "trip_update" && ride != null) navController.navigate(TripScreenDestination(ride))
+                    else if (tap.type == "commission") navController.navigate(com.tinride.ui.screens.driver.CommissionScreenDestination)
                     else navController.navigateToTab(HomeScreenDestination)
                 }
                 PushEvents.tapHandled()

@@ -109,6 +109,33 @@ class AdminApi(private val session: Session, private val baseUrl: String = Admin
     suspend fun suspendDriver(id: String, reason: String): ApiResult<AdminDriver> =
         send("Couldn't suspend this driver.") { post("admin/drivers/$id/suspend") { auth(); jsonBody(mapOf("reason" to reason)) } }
 
+    // ---- Commission: payments to check, cash at the office, reversals, flags ----
+
+    suspend fun payments(status: String, page: Int): ApiResult<Page<AdminPayment>> =
+        send("Couldn't load the payments.") { get("admin/payments") { auth(); paged(status, page) } }
+
+    /** [amount]: what Tin HQ received; null takes the amount the driver entered. */
+    suspend fun approvePayment(id: String, amount: Long?): ApiResult<AdminPayment> =
+        send("Couldn't approve this payment.") { post("admin/payments/$id/approve") { auth(); jsonBody(AmountBody(amount)) } }
+
+    suspend fun rejectPayment(id: String, reason: String): ApiResult<AdminPayment> =
+        send("Couldn't reject this payment.") { post("admin/payments/$id/reject") { auth(); jsonBody(mapOf("reason" to reason)) } }
+
+    suspend fun reversePayment(id: String, reason: String): ApiResult<AdminPayment> =
+        send("Couldn't reverse this payment.") { post("admin/payments/$id/reverse") { auth(); jsonBody(mapOf("reason" to reason)) } }
+
+    suspend fun driverCommission(id: String): ApiResult<DriverCommission> =
+        send("Couldn't load this driver's commission.") { get("admin/drivers/$id/commission") { auth() } }
+
+    suspend fun recordCash(id: String, amount: Long, note: String?): ApiResult<AdminPayment> =
+        send("Couldn't record the payment.") { post("admin/drivers/$id/payments") { auth(); jsonBody(AmountBody(amount, note)) } }
+
+    suspend fun flagDriver(id: String, reason: String): ApiResult<DriverCommission> =
+        send("Couldn't flag this driver.") { post("admin/drivers/$id/flag") { auth(); jsonBody(mapOf("reason" to reason)) } }
+
+    suspend fun unflagDriver(id: String, reason: String): ApiResult<DriverCommission> =
+        send("Couldn't clear the flag.") { post("admin/drivers/$id/unflag") { auth(); jsonBody(mapOf("reason" to reason)) } }
+
     // ---- Fares ----
 
     suspend fun fares(): ApiResult<Fares> = send("Couldn't load the fares.") { get("admin/fares") { auth() } }

@@ -52,12 +52,13 @@ import com.tinride.admin.ui.ScreenContext
 import com.tinride.admin.ui.ScreenTitle
 import com.tinride.admin.ui.StatusFilter
 import com.tinride.admin.ui.humanize
+import com.tinride.admin.ui.naira
 import com.tinride.shared.ui.theme.Danger
 import com.tinride.shared.ui.theme.Muted
 import com.tinride.shared.ui.theme.Success
 import kotlinx.coroutines.launch
 
-private val STATUSES = listOf("pending", "approved", "rejected", "suspended")
+private val STATUSES = listOf("pending", "approved", "flagged", "rejected", "suspended")
 private val VEHICLES = listOf("CAR" to "Car", "KEKE" to "Keke", "MOTORCYCLE" to "Motorcycle")
 
 private enum class Action { VEHICLE, APPROVE, REJECT, SUSPEND }
@@ -132,6 +133,9 @@ fun DriversScreen(ctx: ScreenContext) {
                 EmptyState("Choose a driver to see their details.")
             } else {
                 DriverDetails(d, notice, onAction = { dialog.show(it) })
+                if (d.status == "APPROVED" || d.flagged || d.commissionOwed > 0) {
+                    DriverCommissionPanel(ctx, d, onChanged = { reload++; ctx.onChanged() })
+                }
             }
         }
     }
@@ -198,7 +202,10 @@ private fun DriverRow(d: AdminDriver, selected: Boolean, onClick: () -> Unit) {
             Text(listOfNotNull(d.phoneNumber, d.idNumber, d.plateNumber).joinToString(" · "),
                 style = MaterialTheme.typography.bodySmall, color = Muted)
         }
-        if (d.online) Badge("Online", Success)
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (d.flagged) Badge("Flagged", Danger) else if (d.commissionOwed > 0) Badge("Owes ${naira(d.commissionOwed)}", Muted)
+            if (d.online) Badge("Online", Success)
+        }
     }
 }
 
@@ -208,6 +215,7 @@ private fun DriverDetails(d: AdminDriver, notice: String?, onAction: (Action) ->
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = 8.dp)) {
         Badge(humanize(d.status), if (d.status == "APPROVED") Success else if (d.status == "PENDING") Muted else Danger)
         if (d.online) Badge("Online", Success)
+        if (d.flagged) Badge("Flagged for commission", Danger)
     }
     notice?.let { Text(it, color = Success, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(bottom = 8.dp)) }
 
@@ -300,5 +308,6 @@ private fun emptyText(status: String) = when (status) {
     "pending" -> "No drivers waiting. New sign-ups show here."
     "approved" -> "No approved drivers yet."
     "rejected" -> "No rejected drivers."
+    "flagged" -> "No drivers flagged for unpaid commission."
     else -> "No suspended drivers."
 }
