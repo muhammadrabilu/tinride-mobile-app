@@ -265,7 +265,7 @@ fun ProfileScreen(
                     SettingRow("Privacy", value = "›", onClick = { navController.navigate(SettingsScreenDestination) })
                     SettingRow("Sign-in & security", value = "›", onClick = { showSecurity = true })
                     SettingRow("Language", value = "English ›", onClick = { navController.navigate(LanguageScreenDestination) })
-                    SettingRow("Send a complaint to Tin HQ", value = "›", strongValue = true, onClick = { soon("Complaints") })
+                    SettingRow("Send a complaint to Tin HQ", value = "›", strongValue = true, onClick = { navController.navigate(com.tinride.ui.screens.support.ComplaintScreenDestination()) })
                     SettingRow("Help and FAQ", value = "›", strongValue = true, divider = false, onClick = { soon("Help") })
                 }
             }

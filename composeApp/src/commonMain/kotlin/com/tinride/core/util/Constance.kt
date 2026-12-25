@@ -4,6 +4,9 @@ object Constance {
     const val APP_NAME = "Tinride"
     const val PACKAGE_NAME = "com.tinride"
 
+    /** Tin HQ's WhatsApp: complaints and questions go here until there's a support service (wa.me format, no +). */
+    const val supportWhatsApp = "2348167717499"
+
     /**
      * For now, debug builds talk to the backend on the developer's Mac over the local network (docker compose up in
      * tinride-backend), so phones on the same Wi-Fi can test. Plain http is allowed only to this address and only in

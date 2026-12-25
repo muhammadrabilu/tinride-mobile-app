@@ -95,6 +95,7 @@ fun HelpScreen(navController: NavController, viewModel: HelpViewModel = koinView
     var thinking by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val scroll = rememberScrollState()
+    val uri = androidx.compose.ui.platform.LocalUriHandler.current
     LaunchedEffect(Unit) { viewModel.loadFaq() }
     LaunchedEffect(lines.size, thinking) { scroll.animateScrollTo(scroll.maxValue) }
 
@@ -105,7 +106,8 @@ fun HelpScreen(navController: NavController, viewModel: HelpViewModel = koinView
         scope.launch {
             when (val reply = viewModel.ask(question.trim())) {
                 is UIResponse.Success -> lines += HelpLine(reply.data?.reply.orEmpty(), mine = false)
-                is UIResponse.Error -> lines += HelpLine(reply.error, mine = false, error = true)
+                // No assistant yet (no support service): point to HQ on WhatsApp
+                is UIResponse.Error -> lines += HelpLine("I can't answer that yet. Tap \"Chat with us on WhatsApp\" below and Tin HQ will help.", mine = false)
                 else -> Unit
             }
             thinking = false
@@ -138,9 +140,9 @@ fun HelpScreen(navController: NavController, viewModel: HelpViewModel = koinView
                     lines += HelpLine(item.question, mine = true)
                     lines += HelpLine(item.answer, mine = false)
                 }
-                is UIResponse.Error -> Text(state.error, style = ds(12f, 600), color = Danger, modifier = Modifier.padding(horizontal = 20.dp))
                 else -> Unit
             }
+            WhatsAppCard(Modifier.padding(start = 20.dp, end = 20.dp, top = 14.dp)) { runCatching { uri.openUri(SupportWhatsApp.link()) } }
             Spacer(Modifier.height(20.dp))
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(Line))
@@ -182,5 +184,21 @@ private fun FaqCard(items: List<Faq>, onAsk: (Faq) -> Unit) {
                 Text("›", style = ds(13f, 700), color = MutedStrong, modifier = Modifier.align(Alignment.TopEnd).padding(end = 2.dp).paddingFromBaseline(top = if (i == 0) 31.dp else 30.dp))
             }
         }
+    }
+}
+
+/** Questions go to Tin HQ on WhatsApp until there's a support service (not in the design). */
+@Composable
+private fun WhatsAppCard(modifier: Modifier, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(18.dp)
+    Row(
+        modifier.fillMaxWidth().clip(shape).background(CardFill).border(1.dp, Line, shape).clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text("Questions? Chat with us on WhatsApp", style = ds(13f, 800))
+            Text("Tin HQ · ${SupportWhatsApp.displayNumber}", style = ds(12f, 600), color = MutedStrong, modifier = Modifier.padding(top = 2.dp))
+        }
+        Icon(TinIcons.ChevronRight, contentDescription = null, tint = Ink, modifier = Modifier.size(14.dp))
     }
 }

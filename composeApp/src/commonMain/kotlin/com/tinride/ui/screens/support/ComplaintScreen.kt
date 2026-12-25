@@ -1,5 +1,7 @@
 package com.tinride.ui.screens.support
 
+import androidx.compose.ui.platform.LocalUriHandler
+
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -57,7 +59,6 @@ import com.tinride.core.util.AppToast
 import com.tinride.core.util.naira
 import com.tinride.data.local.model.CurrentUser
 import com.tinride.data.repositories.ActivityRepository
-import com.tinride.data.repositories.Attachment
 import com.tinride.data.repositories.SupportRepository
 import com.tinride.shared.core.util.UIResponse
 import com.tinride.shared.data.local.model.ActivityItem
@@ -74,10 +75,7 @@ import com.tinride.shared.ui.theme.MutedStrong
 import com.tinride.shared.ui.theme.Placeholder
 import com.tinride.shared.ui.theme.White
 import com.tinride.shared.ui.theme.Yellow
-import io.github.vinceglb.filekit.dialogs.FileKitType
-import io.github.vinceglb.filekit.dialogs.compose.rememberFilePickerLauncher
 import io.github.vinceglb.filekit.name
-import io.github.vinceglb.filekit.readBytes
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
@@ -93,72 +91,39 @@ import kotlin.time.Instant
 data class ComplaintScreenDestination(val topic: String? = null, val rideId: String? = null)
 
 @KoinViewModel
-class ComplaintViewModel(private val support: SupportRepository, private val activity: ActivityRepository) : ViewModel() {
-    val complaint = support.complaint
+class ComplaintViewModel(private val activity: ActivityRepository) : ViewModel() {
     val items = activity.items
     fun loadTrips() { viewModelScope.launch { activity.load("trips") } }
-    fun send(topic: String, rideId: String?, text: String, phone: String?, files: List<Attachment>) {
-        viewModelScope.launch { support.sendComplaint(topic, rideId, text, phone, files) }
-    }
-    fun reset() = support.resetComplaint()
 }
 
 private val TOPICS = listOf("Driver behaviour", "Wrong fare", "Safety", "Lost item", "App problem", "Other")
-private const val MAX_FILES = 3
 
 /**
- * Design 30 Write a complaint: yellow header, what it's about, the related trip, what happened, a photo and a file,
- * the call-back number, Send to Tin HQ (POST /support/complaints, multipart).
+ * Design 30 Write a complaint: yellow header, what it's about, the related trip, what happened. For now it's sent on
+ * WhatsApp ([SupportWhatsApp]): the design's photo and file buttons and the call-back line are replaced by a note to
+ * add photos in WhatsApp, and HQ sees the sender's WhatsApp number.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ComplaintScreen(navController: NavController, topic: String?, rideId: String?, viewModel: ComplaintViewModel = koinViewModel()) {
     val user by koinInject<CurrentUser>().user.collectAsState()
-    val state by viewModel.complaint.collectAsStateWithLifecycle()
     val items by viewModel.items.collectAsStateWithLifecycle()
     val trips = (items["trips"] as? UIResponse.Success)?.data.orEmpty().take(10)
     var chosenTopic by rememberSaveable { mutableStateOf(topic?.takeIf { it in TOPICS } ?: TOPICS.first()) }
     var trip by rememberSaveable { mutableStateOf(rideId) }
     var text by rememberSaveable { mutableStateOf("") }
     var tripMenu by remember { mutableStateOf(false) }
-    val files = remember { mutableStateListOf<Attachment>() }
-    val scope = rememberCoroutineScope()
     LaunchedEffect(Unit) { viewModel.loadTrips() }
     // As on the design, the latest trip is chosen until the passenger picks another or "No trip"
     var tripTouched by rememberSaveable { mutableStateOf(rideId != null) }
     LaunchedEffect(trips.firstOrNull()?.id) { if (!tripTouched) trip = trips.firstOrNull()?.id }
-    LaunchedEffect(state) {
-        when (val s = state) {
-            is UIResponse.Success -> {
-                AppToast.showMessage("Sent to Tin HQ (${s.data?.reference.orEmpty()}). We reply within 24 hours.")
-                viewModel.reset()
-                navController.popBackStack()
-            }
-            is UIResponse.Error -> { AppToast.showMessage(s.error, isError = true); viewModel.reset() }
-            else -> Unit
-        }
-    }
-    fun attach(name: String, bytes: ByteArray, image: Boolean) {
-        when {
-            files.size >= MAX_FILES -> AppToast.showMessage("You can add up to $MAX_FILES photos or files.")
-            bytes.size > 10 * 1024 * 1024 -> AppToast.showMessage("That file is over 10 MB. Choose a smaller one.")
-            else -> files += Attachment(name, bytes, image)
-        }
-    }
-    val photoPicker = rememberFilePickerLauncher(type = FileKitType.Image) { file ->
-        file?.let { scope.launch { attach(it.name, it.readBytes(), image = true) } }
-    }
-    val filePicker = rememberFilePickerLauncher(type = FileKitType.File()) { file ->
-        file?.let { scope.launch { attach(it.name, it.readBytes(), image = false) } }
-    }
-    val phone = user.phoneNumber?.filter(Char::isDigit)?.let { if (it.startsWith("234")) it.drop(3) else it.removePrefix("0") }
-        ?.let { if (it.length == 10) "${it.take(3)} ${it.substring(3, 6)} ${it.drop(6)}" else it }
+    val uri = LocalUriHandler.current
 
     Column(Modifier.fillMaxSize().background(White).imePadding()) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             HeroHeader(
                 eyebrow = "Tin Ride HQ", title = "Write a complaint",
-                subtitle = "Goes straight to our head office. We reply within 24 hours.",
+                subtitle = "Goes to our head office on WhatsApp. We reply within 24 hours.",
                 onBack = { navController.popBackStack() },
             )
             Column(Modifier.padding(horizontal = 24.dp)) {
@@ -206,39 +171,28 @@ fun ComplaintScreen(navController: NavController, topic: String?, rideId: String
                         }
                     },
                 )
-                Row(Modifier.padding(top = 13.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    DashedButton("Add photo", TinIcons.Camera, Modifier.weight(1f)) { photoPicker.launch() }
-                    DashedButton("Attach file", TinIcons.Clip, Modifier.weight(1f)) { filePicker.launch() }
-                }
-                files.forEachIndexed { i, file ->
-                    Row(
-                        Modifier.padding(top = 8.dp).fillMaxWidth().height(36.dp).clip(RoundedCornerShape(12.dp)).background(CardFill).padding(start = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(if (file.isImage) TinIcons.Camera else TinIcons.File, null, tint = Ink, modifier = Modifier.size(14.dp))
-                        Text(file.name, style = ds(12f, 700), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 8.dp).weight(1f))
-                        Box(Modifier.size(36.dp).clickable { files.removeAt(i) }, contentAlignment = Alignment.Center) {
-                            Icon(TinIcons.Close, contentDescription = "Remove ${file.name}", tint = MutedStrong, modifier = Modifier.size(12.dp))
-                        }
-                    }
-                }
-                phone?.let {
-                    Text("Please call me back on $it", style = ds(12f, 600), color = MutedStrong, modifier = Modifier.paddingFromBaseline(top = 25.dp, bottom = 16.dp))
-                }
+                Text("WhatsApp opens with this written for you. Add photos there before you send.", style = ds(12f, 600, lineHeight = 17f),
+                    color = MutedStrong, modifier = Modifier.padding(top = 13.dp))
+                Text("No WhatsApp? Call Tin HQ on ${SupportWhatsApp.displayNumber}", style = ds(12f, 700), color = Ink,
+                    modifier = Modifier.padding(top = 10.dp, bottom = 16.dp)
+                        .clickable { runCatching { uri.openUri("tel:" + SupportWhatsApp.displayNumber.replace(" ", "")) } })
             }
         }
         AppButton(
-            "Send to Tin HQ",
+            "Send on WhatsApp",
             style = ButtonStyle.Dark,
             outline = Yellow,
             height = 56.dp,
             radius = 18.dp,
             textStyle = ds(16f, 800),
-            loading = (state as? UIResponse.Loading)?.isLoading == true,
             modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = designBottom(28.dp)).fillMaxWidth(),
         ) {
             if (text.isBlank()) AppToast.showMessage("Tell us what happened first.")
-            else viewModel.send(chosenTopic, trip, text, phone?.let { "0" + it.replace(" ", "") }, files.toList())
+            else {
+                val message = SupportWhatsApp.complaint(chosenTopic, text, trips.firstOrNull { it.id == trip }, user.name, user.role, user.phoneNumber)
+                runCatching { uri.openUri(SupportWhatsApp.link(message)) }
+                    .onFailure { AppToast.showMessage("Couldn't open WhatsApp. Call Tin HQ on ${SupportWhatsApp.displayNumber}.", isError = true) }
+            }
         }
     }
 }
@@ -246,25 +200,6 @@ fun ComplaintScreen(navController: NavController, topic: String?, rideId: String
 @Composable
 private fun FieldLabel(text: String, top: androidx.compose.ui.unit.Dp) {
     Text(text, style = ds(12f, 700), color = MutedStrong, modifier = Modifier.paddingFromBaseline(top = top, bottom = 9.dp))
-}
-
-/** Add photo / Attach file (design: 164 × 54, r13, 2 px dashed muted edge). */
-@Composable
-private fun DashedButton(text: String, icon: ImageVector, modifier: Modifier, onClick: () -> Unit) {
-    Box(modifier.height(54.dp).clip(RoundedCornerShape(13.dp)).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
-        Canvas(Modifier.matchParentSize()) {
-            val w = 2.dp.toPx()
-            drawRoundRect(
-                MutedStrong, topLeft = androidx.compose.ui.geometry.Offset(w / 2, w / 2),
-                size = androidx.compose.ui.geometry.Size(size.width - w, size.height - w), cornerRadius = CornerRadius(13.dp.toPx()),
-                style = Stroke(w, pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx()))),
-            )
-        }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Icon(icon, null, tint = Ink, modifier = Modifier.size(16.dp))
-            Text(text, style = ds(13f, 800))
-        }
-    }
 }
 
 /** "Today · Bauchi Rd to Main Market · ₦1,432" */
