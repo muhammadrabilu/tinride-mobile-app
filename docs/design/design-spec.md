@@ -125,7 +125,7 @@ Fares are computed by the server; the app shows what the server returns.
 | 23 | Aika errand | ✅ matches the SVG; Package selects the Delivery job; added items list below the field (not drawn) | `ErrandScreen` |
 | 24 | Choose your Aika | ✅ matches the SVG; photos from the server (initials until then) | `AikaPickScreen` |
 | 25 | Aika track | ✅ matches the SVG (completed); earlier steps show the current one in yellow; Google map of the area (errands have no positions yet) | `ErrandTrackScreen` |
-| 26 | Live trip | ✅ matches the SVG (polling); Google map with the route and the driver's car; Chat and Share not yet | `TripScreen` |
+| 26 | Live trip | ✅ matches the SVG (polling); Google map with the route and the driver's car; Chat and Share not yet. Not drawn: the "Trip complete" card's rating (five stars in 25's look, tags under 5, Skip) | `TripScreen`, `RateTripCard` |
 | 27 | Scan driver ID | ✅ matches the SVG (no "Demo" link); Report not yet | `ScanDriverScreen` |
 | 28 | Chat | ✅ matches the SVG; from Live Trip; quick replies may fit one line on Android | `RideChatScreen` |
 | 29 | Profile | ✅ matches the SVG; photo upload works (the tile then shows the photo, tap to change or remove); Log out sits under Sign-in & security; calendar not linked | `ProfileScreen` |
@@ -135,9 +135,9 @@ Fares are computed by the server; the app shows what the server returns.
 | 33 | Driver tools | ✅ matches the SVG; heat map drawn until a map provider is chosen | `DriverToolsScreen` |
 | 34 | Registration progress | ✅ matches the SVG; from "Finish your registration" on Driver Home; step 2 is the office visit (no in-app KYC); shows Tin HQ's reason when rejected or suspended | `DriverProgressScreen` |
 | 35 | Driver home | ✅ matches the SVG with `/driver/*` data | `DriverHome` |
-| 36 | Driver active trip | ✅ matches the SVG (to pickup); Google map with pickup, drop-off, route and your position; turn-by-turn and the speed limit not yet | `DriverTripScreen` |
-| 37 | Driver trips | ✅ matches the SVG; Trips tab; served by the backend, 30 a page, pull to refresh, tap for Trip details; Rating "—" until ratings exist | `DriverTripsScreen` |
-| — | Trip details | not in the designs: built from the design system (map, route, fare breakdown, help) | `TripDetailsScreen` |
+| 36 | Driver active trip | ✅ matches the SVG (to pickup); Google map with pickup, drop-off, route and your position; turn-by-turn and the speed limit not yet. Not drawn: "Rate Amina" on the Trip done step | `DriverTripScreen`, `RateTripCard` |
+| 37 | Driver trips | ✅ matches the SVG; Trips tab; served by the backend, 30 a page, pull to refresh, tap for Trip details; Rating is the average of the last 100 ("—" under 3) | `DriverTripsScreen` |
+| — | Trip details | not in the designs: built from the design system (map, route, fare breakdown, help; rate the trip for 24 hours) | `TripDetailsScreen` |
 | 38 | Driver ID card | ✅ matches the SVG; from "My ID card" | `DriverIdScreen` |
 | 39 | Driver earnings | ✅ matches the SVG; Earnings tab; served by the backend (`/driver/earnings`) | `DriverEarningsScreen` |
 | 40 | Commission | ✅ matches the SVG; the design's "Preview: flagged state" control left out (the real flag shows instead); added below the design: rejected-receipt reason and "Your receipts" (PDFs) | `CommissionScreen` |

@@ -45,11 +45,20 @@ seen there (any time; again when a driver changes vehicle), then approves, which
 { "id": "…", "name": "Ibrahim Yakubu", "phoneNumber": "+2348031234567", "status": "PENDING", "statusReason": null,
   "signedUpAt": "2026-12-23T09:00:00Z", "dateOfBirth": "1990-05-14", "gender": "MALE", "idNumber": null,
   "approvedAt": null, "vehicleType": null, "vehicleModel": null, "vehicleColor": null, "plateNumber": null,
-  "online": false, "completedTrips": 0, "profileImage": null, "commissionOwed": 0, "flagged": false, "flagReason": null }
+  "online": false, "completedTrips": 0, "profileImage": null, "commissionOwed": 0, "flagged": false, "flagReason": null, "deleted": false,
+  "rating": 4.6, "ratingCount": 37, "lowRating": false }
 ```
 
 `GET /admin/overview` (backend) returns `driversWaitingForApproval`, `driversOnline`, `ridesToday`, `ridesSearching`,
-`ridesUnderWay`, `passengers`, `paymentsToCheck`, `driversFlagged`.
+`ridesUnderWay`, `passengers`, `paymentsToCheck`, `driversFlagged`, `driversLowRating`.
+
+### Ratings
+- `rating` is the average of the driver's last 100 passenger ratings (one decimal, null under 3); `ratingCount` all of
+  them. `lowRating`: under 4.0 with 10 or more ratings; shown as a "Low rating" badge. `driversLowRating` on the
+  overview counts them ("Drivers below 4.0").
+- `GET /admin/drivers/{id}/ratings` → the last 20, newest first: `[{ rideId, rideTitle ("Terminus → Jos Main Market"),
+  stars, tags, note, at }]`.
+- For now nothing happens automatically on a low rating: HQ reads them and follows up.
 
 ## Commission payments (desktop admin app, Payments screen and the driver's page)
 

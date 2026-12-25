@@ -54,8 +54,8 @@ returns the final fare (with waiting fees). The trip has no PIN: the passenger g
 
 ```jsonc
 // DriverTrips: items are ActivityItem (docs/api/activity.md) with "person": "Ahmed D." and "amount" = what the driver
-// kept (fare − commission; null when cancelled). The week is Monday to now, completed trips only. "rating" is null
-// until ratings exist (the app shows "—"). A ride the driver cancelled (it went to another driver) stays in their list
+// kept (fare − commission; null when cancelled). The week is Monday to now, completed trips only. "rating" is the
+// driver's average of their last 100 ratings, null until they have 3 (the app shows "—"). A ride the driver cancelled (it went to another driver) stays in their list
 // as CANCELLED.
 { "weekKept": 5857, "weekTrips": 5, "weekDistanceKm": 26.0, "rating": null, "items": [ … ], "page": 0, "hasMore": false }
 
@@ -88,6 +88,14 @@ returns the final fare (with waiting fees). The trip has no PIN: the passenger g
 ```
 
 `sos` should alert Tin Ride with the trip and the driver's last location; the app then dials 112.
+
+## Rating the passenger (36's "Trip done" step, Trip details)
+
+`POST /driver/trips/{id}/rating` with `{ stars: 1–5, tags, note? }` returns `MyRating` `{ stars, tags }`. Tags:
+`Late at pickup`, `Rude`, `Didn't pay`, `Messy`, `Other`. The same rules as the passenger's (`rides.md`): once, never
+changed, only the ride's own driver, only once completed and for 24 hours. `DriverTrip` (`/driver/trip`) and
+`/driver/trips/{id}` carry `myRating` and `canRate`; the passenger's `rating` on `/driver/trip` is their average (null
+under 3).
 
 ## Registration (designs 03, 32, 34)
 

@@ -82,6 +82,22 @@ app only displays them.
 | POST | `/rides/{id}/cancel` | The `Ride`, now `CANCELLED`. Allowed while `SEARCHING`, `ACCEPTED` or `ARRIVED` |
 | POST | `/rides/{id}/verify-driver` | Body `{ code }`, the text read from the QR on the driver's ID card. Returns `{ valid: Boolean, message?: String }` and, when valid, sets `driverVerified` |
 
+## Rating a trip (Live Trip's "Trip complete" card, Trip details)
+
+| Method | Path | Body | Returns |
+|--------|------|------|---------|
+| POST | `/rides/{id}/rating` | `{ stars: 1–5, tags: [String], note?: String (≤ 300) }` | `MyRating` `{ stars, tags }`: what was saved |
+
+- Tags, offered below 5 stars: `Driving`, `Late`, `Car condition`, `Rude`, `Wrong route`, `Other` (the note goes with
+  Other). Any other tag is a 400 "Choose from: …".
+- Once per trip, can't be changed: a second rating is a 409 "You've already rated this trip."
+- Only the ride's own passenger (404 otherwise), only once it's `COMPLETED` (409 "You can rate a trip once it's
+  completed."), and only for 24 hours after it ends (409 "Trips can be rated for 24 hours after they end.").
+- `Ride` (and `/rides/{id}/details`) carry `myRating` (left out until rated) and `canRate` (completed, within 24 hours,
+  not yet rated). The driver never sees a single trip's rating, only their average.
+- `rating` on the driver in `Ride` and on `/users/me` is the average of the last 100 ratings, one decimal, and null
+  until someone has 3 (the app shows "—" or leaves it out).
+
 Polling is a stand-in. When realtime updates exist (WebSocket/STOMP), the same `Ride` should be pushed on every
 change, and the app will stop polling.
 
