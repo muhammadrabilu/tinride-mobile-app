@@ -16,6 +16,7 @@ class TinMessagingService : FirebaseMessagingService() {
     override fun onMessageReceived(message: RemoteMessage) {
         val data = message.data
         if (data.isEmpty()) return
-        if (PushEvents.appInForeground) PushEvents.onReceived(data) else AndroidPush.show(this, data)
+        // Silent account pushes never show; they log out even with the app in the background
+        if (PushEvents.appInForeground || PushEvents.isSilent(data)) PushEvents.onReceived(data) else AndroidPush.show(this, data)
     }
 }

@@ -1,5 +1,7 @@
 package com.tinride.core.push
 
+import com.tinride.core.util.SessionEnd
+
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -46,9 +48,23 @@ object PushEvents {
         _taps.tryEmit(PushData.of(data))
     }
 
+    /**
+     * A push while the app runs. The silent account pushes log out at once (the old phone after a login elsewhere,
+     * or a suspended account); the rest go to [received].
+     */
     fun onReceived(data: Map<String, String>) {
-        _received.tryEmit(PushData.of(data))
+        when (data["type"]) {
+            LOGGED_IN_ELSEWHERE -> SessionEnd.signalReplaced()
+            ACCOUNT_STOPPED -> SessionEnd.signal()
+            else -> _received.tryEmit(PushData.of(data))
+        }
     }
+
+    /** Silent pushes: nothing to show, only for the app to act on. */
+    fun isSilent(data: Map<String, String>) = data["type"] == LOGGED_IN_ELSEWHERE || data["type"] == ACCOUNT_STOPPED
+
+    const val LOGGED_IN_ELSEWHERE = "logged_in_elsewhere"
+    const val ACCOUNT_STOPPED = "account_stopped"
 
     /** The tap has been handled; a later collector mustn't act on it again. */
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)

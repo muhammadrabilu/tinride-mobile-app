@@ -6,7 +6,10 @@ import com.tinride.core.util.HttpClientEngineFactory
 import com.tinride.core.util.NetworkInterceptor
 import com.tinride.core.util.NetworkMonitor
 import com.tinride.core.util.isDebugBuild
-import com.tinride.core.util.refreshSession
+import com.tinride.core.auth.TokenAuth
+import com.tinride.core.auth.TokenManager
+import com.tinride.core.util.SessionEnd
+import com.tinride.core.util.refreshAccessToken
 import com.tinride.data.local.db.AppDatabase
 import com.tinride.data.local.db.buildAppDatabase
 import com.tinride.data.local.model.CurrentUser
@@ -47,23 +50,24 @@ class AppModule {
 
     @Single
     @HttpClientAuth
-    fun httpClientAuth(engine: HttpClientEngine, currentUser: CurrentUser): HttpClient =
+    fun httpClientAuth(engine: HttpClientEngine, tokens: TokenManager): HttpClient =
         HttpClient(engine) {
             installDefaults()
-            install(Auth) {
-                bearer {
-                    loadTokens {
-                        BearerTokens(currentUser.getAccessToken(), currentUser.getRefreshToken())
-                    }
-                    // Null (no retry) when the session ended or there's no refresh token
-                    refreshTokens {
-                        client.refreshSession(currentUser) { markAsRefreshTokenRequest() }?.let {
-                            BearerTokens(currentUser.getAccessToken(), currentUser.getRefreshToken())
-                        }
-                    }
-                }
-            }
+            install(TokenAuth) { manager = tokens }
         }
+
+    /**
+     * The access token for each request, refreshed quietly (TokenManager). The refresh goes on the no-token client,
+     * so it never carries an expired token; NetworkInterceptor there sees "logged in on another phone".
+     */
+    @Single
+    fun tokenManager(currentUser: CurrentUser, @HttpClientNoAuth plain: HttpClient): TokenManager = TokenManager(
+        store = currentUser,
+        refresh = { refreshToken -> plain.refreshAccessToken(refreshToken) },
+        // The App signs out and shows Login (with "on another phone" when the server said so)
+        onRefused = { SessionEnd.signal() },
+        nowSeconds = { kotlin.time.Clock.System.now().epochSeconds },
+    )
 
     @Single
     @HttpClientNoAuth

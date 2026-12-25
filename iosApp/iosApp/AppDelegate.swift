@@ -48,7 +48,21 @@ class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDele
         completionHandler([])
     }
 
-    // A tapped notification opens its screen
+    // Silent pushes (logged in on another phone, account suspended): the app logs out, nothing is shown
+    func application(
+        _ application: UIApplication,
+        didReceiveRemoteNotification userInfo: [AnyHashable: Any],
+        fetchCompletionHandler completionHandler: @escaping (UIBackgroundFetchResult) -> Void
+    ) {
+        var data: [String: String] = [:]
+        for (key, value) in userInfo {
+            if let k = key as? String, let v = value as? String { data[k] = v }
+        }
+        if PushEvents.shared.isSilent(data: data) { PushEvents.shared.onReceived(data: data) }
+        completionHandler(.noData)
+    }
+
+        // A tapped notification opens its screen
     func userNotificationCenter(
         _ center: UNUserNotificationCenter,
         didReceive response: UNNotificationResponse,

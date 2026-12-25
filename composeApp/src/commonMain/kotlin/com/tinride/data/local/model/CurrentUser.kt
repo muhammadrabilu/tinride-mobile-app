@@ -1,5 +1,6 @@
 package com.tinride.data.local.model
 
+import com.tinride.core.auth.TokenStore
 import com.tinride.core.util.AppVault
 import com.tinride.shared.data.local.model.User
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -10,7 +11,7 @@ import org.koin.core.annotation.Single
 
 /** The signed-in user and their tokens, kept in the encrypted vault. */
 @Single
-class CurrentUser(private val appVault: AppVault) {
+class CurrentUser(private val appVault: AppVault) : TokenStore {
 
     private val json = Json { ignoreUnknownKeys = true }
 
@@ -26,6 +27,13 @@ class CurrentUser(private val appVault: AppVault) {
 
     fun getAccessToken() = vault().string(ACCESS_TOKEN) ?: ""
     fun getRefreshToken() = vault().string(REFRESH_TOKEN) ?: ""
+
+    // TokenStore (TokenManager): tokens straight from the vault on every request, so a new login is used at once
+    override fun accessToken() = getAccessToken()
+    override fun refreshToken() = getRefreshToken()
+    override fun saveAccessToken(token: String) {
+        vault().set(ACCESS_TOKEN, token)
+    }
 
     fun isLogin() = vault().bool(IS_LOGIN) ?: false
 
