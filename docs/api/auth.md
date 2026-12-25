@@ -5,13 +5,14 @@ envelope; `message` is shown to the person as it is.
 
 | Method | Path | Body | Returns |
 |--------|------|------|---------|
-| POST | `/auth/login` | `{ phoneNumber: "+2348031234567", channel: "SMS" \| "WHATSAPP" }` | `{ resentCount: ms }`, the time before another code can be asked for. 429 with a message when asked too soon |
+| POST | `/auth/login` | `{ phoneNumber: "+2348031234567", channel: "SMS" \| "WHATSAPP" }` | `{ resentCount: ms, sentBy: "SMS" \| "WHATSAPP" }`: the time before another code can be asked for, and how it went. 429 when asked too soon; 503 "We couldn't send your code. Try again in a minute."; 400 when the number was refused |
 | POST | `/auth/validate-otp` | `{ phoneNumber, otp, deviceID }` | `{ token, refreshToken, user }`; `user.role` picks the home screen |
 | POST | `/auth/refresh` | `{ token: refreshToken }` | `{ token }` |
 | POST | `/auth/logout` | none (bearer) | none |
 
-- **`channel`:** where to send the code. If WhatsApp isn't available yet, send by SMS anyway and say so in
-  `message`.
+- **`channel`:** where to send the code; the app picks WhatsApp first. When WhatsApp can't deliver (no WhatsApp on
+  the number, provider down), the server sends it by SMS: `sentBy` is `"SMS"` and `message` says so. `/auth/register`
+  returns the same `{ resentCount, sentBy }`.
 - **No `role` on login:** people only type their number. `user.role` in the `/auth/validate-otp` reply decides which
   home screen opens. The role is chosen once, at sign up (`/auth/register`).
 - The app has no "I am not a robot" check (the design's box was left out), so the server's limits are the only
