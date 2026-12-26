@@ -4,10 +4,11 @@ import java.util.UUID
 import java.util.prefs.Preferences
 
 object AdminConfig {
-    // The admin API. Override with -Dtinride.admin.baseUrl (or ADMIN_BASE_URL), e.g. http://localhost:8080
+    // The admin API: staging for now. Override with -Dtinride.admin.baseUrl (or ADMIN_BASE_URL), e.g.
+    // http://localhost:8080 for a local backend, or https://api.tinride.com for production
     val baseUrl: String = (System.getProperty("tinride.admin.baseUrl")
         ?: System.getenv("ADMIN_BASE_URL")
-        ?: "http://localhost:8080").trimEnd('/')
+        ?: "https://staging.tinride.com").trimEnd('/')
 
     // Admin sessions end on the server after this long
     const val SESSION_HOURS = 8L

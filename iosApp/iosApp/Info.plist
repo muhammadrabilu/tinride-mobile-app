@@ -6,19 +6,6 @@
 	<true/>
 	<key>GMSApiKey</key>
 	<string>$(GMS_API_KEY)</string>
-	<key>NSAppTransportSecurity</key>
-	<dict>
-		<key>NSExceptionDomains</key>
-		<dict>
-			<key>192.168.1.44</key>
-			<dict>
-				<key>NSExceptionAllowsInsecureHTTPLoads</key>
-				<true/>
-			</dict>
-		</dict>
-	</dict>
-	<key>NSLocalNetworkUsageDescription</key>
-	<string>Tin Ride connects to a test server on your Wi-Fi network while it's being developed.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>remote-notification</string>
